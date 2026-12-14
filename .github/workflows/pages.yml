@@ -15,29 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  enable-pages:
-    runs-on: ubuntu-latest
-    outputs:
-      report: ${{ steps.diag.outputs.report }}
-    steps:
-      - id: diag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          set +e
-          code=$(curl -s -o get.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages)
-          rep="GET=$code $(tr -d '\n' < get.json)"
-          if [ "$code" = "404" ]; then
-            code2=$(curl -s -o post.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages -d '{"build_type":"workflow"}')
-            rep="$rep | POST=$code2 $(tr -d '\n' < post.json)"
-          fi
-          rep="$rep | OLDPAT=$(curl -s -o old.json -w '%{http_code}' -H "Authorization: Bearer $OLD_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages 2>/dev/null)"
-          echo "report=$rep" >> "$GITHUB_OUTPUT"
-
   deploy:
-    needs: enable-pages
-    name: deploy [${{ needs.enable-pages.outputs.report }}]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -47,6 +25,8 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
