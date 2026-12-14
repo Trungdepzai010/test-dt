@@ -213,6 +213,15 @@
           <button type="button" id="foldOpenBtn" class="flex-1 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 cursor-pointer">Mở ra</button>
           <button type="button" id="foldStressBtn" class="flex-1 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400 text-rose-200 cursor-pointer">Gập liên tục</button>
         </div>
+        <div id="hingeChoice" class="hidden mt-2 bg-amber-950/60 border border-amber-500/50 rounded-xl p-2">
+          <p class="text-[11px] text-amber-200 font-bold mb-1.5">🤔 Máy hỏi: Mở NHẸ hay MỞ MẠNH?</p>
+          <p class="text-[10px] text-amber-300/80 mb-1.5">Mỗi lần mở/gập có ~10% kẹt bản lề (bụi trong khe hở càng nhiều càng dễ kẹt).</p>
+          <div class="flex gap-1">
+            <button type="button" id="hingeChoiceGentle" class="flex-1 py-1 rounded-lg text-[11px] font-bold bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-400 text-emerald-200 cursor-pointer">🤏 Mở nhẹ</button>
+            <button type="button" id="hingeChoiceStrong" class="flex-1 py-1 rounded-lg text-[11px] font-bold bg-rose-600/25 hover:bg-rose-600/40 border border-rose-400 text-rose-200 cursor-pointer">💪 Mở mạnh</button>
+            <button type="button" id="hingeChoiceCancel" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 border border-slate-600 text-slate-300 cursor-pointer">Thôi</button>
+          </div>
+        </div>
         <div class="mt-2">
           <div class="flex justify-between text-[10px] text-indigo-300/90 mb-0.5">
             <span>Sức khỏe bản lề (flex ribbon + nếp gấp)</span>
@@ -220,6 +229,7 @@
           </div>
           <div class="stat-bar"><div id="hingeHealthBar" style="width:100%; background:linear-gradient(90deg,#818cf8,#22d3ee)"></div></div>
           <p id="foldStatusText" class="text-[10.5px] text-slate-400 mt-1">Bản lề còn mới, nếp gấp chưa có vết.</p>
+          <p id="hingeDustText" class="hidden text-[10.5px] text-amber-300 mt-1"></p>
         </div>
       </div>
 
@@ -1216,7 +1226,7 @@
         screenGlitch: 0, flashAlpha: 0,
         screenBlackout: false, frameCracked: false, frameCracked2: false, cameraCracked: false,
         hingeJamForce: 0, tortureHold: 0, tortureHits: 0, screenDead: false, speakerDead: false,
-        chargePortDead: false, dustFilled: 0, lastTortureAt: 0,
+        chargePortDead: false, dustFilled: 0, lastTortureAt: 0, hingeDust: 0,
         shakeOffset: { x: 0, y: 0 },
         // 3D view
         view: { yaw: -0.42, pitch: 0.16, zoom: 1, velYaw: 0, velPitch: 0, dragging: false, moved: 0 },
@@ -1289,6 +1299,8 @@
       const viewFrontBtn = $('viewFrontBtn'), viewBackBtn = $('viewBackBtn'), viewSideBtn = $('viewSideBtn'), viewResetBtn = $('viewResetBtn');
       const foldRow = $('foldRow'), hingeSlider = $('hingeSlider'), hingeAngleText = $('hingeAngleText');
       const foldCloseBtn = $('foldCloseBtn'), foldOpenBtn = $('foldOpenBtn'), foldStressBtn = $('foldStressBtn');
+      const hingeChoice = $('hingeChoice'), hingeChoiceGentle = $('hingeChoiceGentle'), hingeChoiceStrong = $('hingeChoiceStrong'), hingeChoiceCancel = $('hingeChoiceCancel'), hingeDustText = $('hingeDustText');
+      let pendingHingeDir = 0;
       const hingeHealthText = $('hingeHealthText'), hingeHealthBar = $('hingeHealthBar'), foldStatusText = $('foldStatusText');
       const ipPill = $('ipPill'), waterPill = $('waterPill'), bendPill = $('bendPill'), foldPill = $('foldPill'), thermalPill = $('thermalPill');
       const socPowerText = $('socPowerText'), socTempText = $('socTempText'), glassTempText = $('glassTempText');
@@ -2660,6 +2672,16 @@
           ctx.save();
           ctx.strokeStyle = `rgba(148,163,184,${0.15 + wear * 0.5})`; ctx.lineWidth = 4 + wear * 10;
           for (let i = 1; i < foldCount; i++) { ctx.beginPath(); ctx.moveTo(W * i / foldCount, 0); ctx.lineTo(W * i / foldCount, H); ctx.stroke(); }
+          // bụi lọt vào khe bản lề: chấm xám nằm dọc nếp gấp
+          if ((state.hingeDust || 0) > 0.03) {
+            const nDust = Math.floor(state.hingeDust * 90);
+            ctx.fillStyle = 'rgba(120,113,108,0.85)';
+            for (let i = 0; i < nDust; i++) {
+              const fx = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1, fy = Math.abs(Math.sin(i * 78.233) * 43758.5453) % 1;
+              const seam = 1 + (i % Math.max(1, foldCount - 1));
+              ctx.fillRect(W * (seam / foldCount) + (fx - 0.5) * 8, H * fy, 2, 2);
+            }
+          }
           // nếp gấp gằn đỏ khi kẹt / rách cáp màn
           if (state.hingeJammed) {
             ctx.strokeStyle = `rgba(239,68,68,${0.35 + 0.25 * Math.sin(now / 180)})`; ctx.lineWidth = 2.5;
@@ -3484,6 +3506,8 @@
           else if (prof.water >= 4) { ingress = Math.random() < 0.25 ? 0.15 : 0; why = prof.code + ' chỉ chống nước bắn nhẹ'; }
           else { ingress = 0.4; why = prof.code + ' không chống nước'; }
         } else if (kind === 'dust') {
+          // khe hở bản lề hở → bụi lọt vào cơ cấu trước cả khi màn/bo bị ảnh hưởng
+          state.hingeDust = Math.min(1, state.hingeDust + (prof.dust >= 6 ? 0.08 : 0.25));
           if (prof.dust >= 6) { ingress = 0; }
           else if (prof.dust >= 5) { ingress = Math.random() < 0.3 ? 0.12 : 0; why = prof.code + ' chống bụi hạn chế (vẫn vào hạt >1mm)'; }
           else { ingress = 0.35; why = prof.code + ' bụi vào tự do'; }
@@ -3608,6 +3632,11 @@
         const openPct = Math.round((1 - state.hingeAngle / 180) * 100);
         hingeAngleText.textContent = state.hingeAngle < 5 ? '0° · Mở phẳng' : state.hingeAngle > 175 ? '180° · Gập kín' : `${Math.round(state.hingeAngle)}° · ${openPct}% mở`;
         hingeHealthText.textContent = `${Math.round(state.hingeHealth)}%`;
+        if (dev.id === 'iphonefold') {
+          const d = state.hingeDust || 0;
+          hingeDustText.classList.remove('hidden');
+          hingeDustText.textContent = `🌪️ Bụi trong khe bản lề: ${Math.round(d * 100)}% · kẹt khi mở ~${Math.round((0.10 + 0.3 * d) * 100)}%` + (d > 0.4 ? ' — nghe lạo xạo, nam châm yếu' : d > 0.15 ? ' — bắt đầu có bụi' : '');
+        } else hingeDustText.classList.add('hidden');
         hingeHealthBar.style.width = `${state.hingeHealth}%`;
         hingeHealthBar.style.background = state.hingeHealth < 30 ? 'linear-gradient(90deg,#ef4444,#f97316)' : state.hingeHealth < 65 ? 'linear-gradient(90deg,#f59e0b,#facc15)' : 'linear-gradient(90deg,#818cf8,#22d3ee)';
         if (dev.folds === 2) {
@@ -3658,7 +3687,7 @@
         state.batterySwollen = 0; state.batteryHealth = 100;
         state.screenBlackout = false; state.frameCracked = false; state.frameCracked2 = false; state.cameraCracked = false;
         state.hingeJamForce = 0; state.tortureHits = 0; state.screenDead = false; state.speakerDead = false;
-        state.chargePortDead = false; state.dustFilled = 0;
+        state.chargePortDead = false; state.dustFilled = 0; state.hingeDust = 0;
         state.flags = { shockCracked: false, fireStarted: false };
         state.screenProtector = false; state.protectorWear = 0;
         state.ipConfidence = state.activeDevice.ipConfidence;
@@ -3962,8 +3991,40 @@
         state.hingeTarget = clamp(deg, 0, 180);
       }
       hingeSlider.addEventListener('input', (e) => setHingeTarget(Number(e.target.value)));
-      foldCloseBtn.addEventListener('click', () => { ensureAudio(); setHingeTarget(180); });
-      foldOpenBtn.addEventListener('click', () => { ensureAudio(); setHingeTarget(0); });
+      // iPhone Duo: máy hỏi mở nhẹ hay mạnh; mỗi lần ~10% kẹt bản lề (+ bụi trong khe hở làm tăng)
+      function askHingeChoice(dir) {
+        if (state.activeDevice.id !== 'iphonefold') { ensureAudio(); setHingeTarget(dir > 0 ? 180 : 0); return; }
+        pendingHingeDir = dir;
+        hingeChoice.classList.remove('hidden');
+      }
+      function commitHingeChoice(force) {
+        const dir = pendingHingeDir;
+        hingeChoice.classList.add('hidden');
+        pendingHingeDir = 0;
+        if (!dir || state.isExploded) return;
+        ensureAudio();
+        const strong = force === 'strong';
+        const jamChance = 0.10 + 0.3 * (state.hingeDust || 0);
+        // mở mạnh: bật nhanh, dồn lực vào chốt & cáp màn
+        state.hingeHealth = Math.max(0, state.hingeHealth - (strong ? 4 : 1));
+        state.durability = Math.max(0, state.durability - (strong ? 6 : 2));
+        if (strong) { state.hingeVel = dir * 110; state.hingeTarget = dir > 0 ? 180 : 0; }
+        else setHingeTarget(dir > 0 ? 180 : 0);
+        if (!state.hingeJammed && Math.random() < jamChance) {
+          state.hingeJammed = true;
+          state.durability = Math.max(0, state.durability - (strong ? 8 : 4));
+          if (strong) addOledLine(rand(0.3, 0.7), 0.5, true);
+          playHingeSnap();
+          state.shakeOffset = { x: rand(-8, 8), y: 6 };
+          toast(`🔩 BẢN LỀ KẸT khi ${strong ? 'mở mạnh' : 'mở nhẹ'}! (tỉ lệ ${Math.round(jamChance * 100)}%${state.hingeDust > 0.1 ? ', do bụi trong khe' : ''})`);
+        }
+        updateHingeUI(); updateDamageLog();
+      }
+      foldCloseBtn.addEventListener('click', () => { askHingeChoice(1); });
+      foldOpenBtn.addEventListener('click', () => { askHingeChoice(-1); });
+      hingeChoiceGentle.addEventListener('click', () => commitHingeChoice('gentle'));
+      hingeChoiceStrong.addEventListener('click', () => commitHingeChoice('strong'));
+      hingeChoiceCancel.addEventListener('click', () => { pendingHingeDir = 0; hingeChoice.classList.add('hidden'); });
       foldStressBtn.addEventListener('click', () => {
         if (!state.activeDevice.isFoldable) return;
         ensureAudio();
@@ -4652,11 +4713,12 @@
             const peak = dev.hingePeak || 90;
             // Mô hình mòn thực: chạy rà (break-in) 50 lần đầu gần như chưa mòn,
             // sau đó mòn tăng dần theo số chu kỳ (đường cong mũ nhẹ) — giống thử nghiệm 200k-400k của hãng
+            if (dev.id === 'iphonefold') state.hingeDust = Math.min(1, state.hingeDust + 0.0022 * dAngle / 180);
             if (state.hingeCycles > 80) {
               const c = state.hingeCycles / peak;
               // đường cong mòn 'bathtub' thực tế: đầu đời (hàng trăm lần đầu) gần như không mòn,
               // cuối đời rơi nhanh — giống thử nghiệm 200k–400k lần của hãng nhưng nén lại cho game
-              const wear = (dAngle / 180) * (0.012 + 0.10 * Math.pow(c, 2.0));
+              const wear = (dAngle / 180) * (0.012 + 0.10 * Math.pow(c, 2.0)) * (1 + 1.5 * (state.hingeDust || 0));
               state.hingeHealth = Math.max(0, state.hingeHealth - wear);
               if (state.hingeHealth < 70 && state.hingeHealth > 0) {
                 if (Math.random() < 0.02 * (1 - state.hingeHealth / 70) * 8) addOledLine(0.5, 0.5, true);
