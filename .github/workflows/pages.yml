@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -17,37 +17,27 @@ concurrency:
 jobs:
   enable-pages:
     runs-on: ubuntu-latest
+    outputs:
+      report: ${{ steps.diag.outputs.report }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Ensure Pages is enabled (diagnostic)
+      - id: diag
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           set +e
-          rm -f report.txt
           code=$(curl -s -o get.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages)
-          echo "GET pages -> $code" >> report.txt
-          cat get.json >> report.txt; echo >> report.txt
+          rep="GET=$code $(tr -d '\n' < get.json)"
           if [ "$code" = "404" ]; then
-            code=$(curl -s -o post.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages -d '{"build_type":"workflow"}')
-            echo "POST pages (build_type=workflow) -> $code" >> report.txt
-            cat post.json >> report.txt; echo >> report.txt
+            code2=$(curl -s -o post.json -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages -d '{"build_type":"workflow"}')
+            rep="$rep | POST=$code2 $(tr -d '\n' < post.json)"
           fi
-          code=$(curl -s -o get2.json -w "%{http_code}" -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages)
-          echo "GET pages after -> $code" >> report.txt
-          cat get2.json >> report.txt; echo >> report.txt
-          cat report.txt
-          echo "POST result:"; cat post.json 2>/dev/null || true; echo
-      - name: Upload diagnostic report
-        uses: actions/upload-artifact@v4
-        with:
-          name: pages-report
-          path: report.txt
+          rep="$rep | OLDPAT=$(curl -s -o old.json -w '%{http_code}' -H "Authorization: Bearer $OLD_TOKEN" -H "Accept: application/vnd.github+json" https://api.github.com/repos/$REPO/pages 2>/dev/null)"
+          echo "report=$rep" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: enable-pages
+    name: deploy [${{ needs.enable-pages.outputs.report }}]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
