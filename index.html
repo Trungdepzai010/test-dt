@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mô Phỏng Máy Thật 3D — Vật Lý Nhiệt, IP68, Gập/Mở &amp; Sự Cố Ngoài Đời</title>
+  <title>Mô Phỏng Máy Thật 3D — Vật Lý Nhiệt, Chuẩn IP Kép, Gập/Mở &amp; Phá Máy Như Ngoài Đời</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -285,7 +285,7 @@
       <div class="w-full mt-2.5 bg-slate-950/75 border border-slate-800 rounded-xl p-3">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
-            <span class="text-xs font-bold text-rose-300">🧪 Thử Độ Bền &amp; Sự Cố Ngoài Đời</span>
+            <span class="text-xs font-bold text-rose-300">🧪 Phá Máy &amp; Thử Độ Bền (IP kép: bụi + nước + tia áp lực)</span>
             <span id="durabilityPctBadge" class="font-mono-num text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">100%</span>
           </div>
           <div class="flex items-center gap-2">
@@ -302,6 +302,9 @@
           <button type="button" data-torture="bend" class="torture-tool-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-purple-300 transition text-center cursor-pointer" title="Bẻ cong khung (biến dạng dẻo)">🗜️ Bẻ</button>
           <button type="button" data-torture="impact" class="torture-tool-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-orange-300 transition text-center cursor-pointer" title="Va đập / rơi tự do có vật lý">💥 Rơi</button>
           <button type="button" data-torture="drill" class="torture-tool-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-red-300 transition text-center cursor-pointer" title="Khoan xuyên thủng">🔩 Khoan</button>
+          <button type="button" data-torture="dunk" class="ip-test-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 transition text-center cursor-pointer" title="Nhúng ngâm 1.5m / 30 phút (thử IPX8 đúng chuẩn)">🌊 Nhúng</button>
+          <button type="button" data-torture="jet" class="ip-test-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 transition text-center cursor-pointer" title="Tia nước áp lực cao (thử IPX9/IP69)">🚿 Tia</button>
+          <button type="button" data-torture="dust" class="ip-test-btn py-1.5 px-1 rounded-lg text-[10.5px] font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 transition text-center cursor-pointer" title="Bụi mịn (thử IP6X/IP5X)">🌪️ Bụi</button>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-[10px]">
@@ -419,8 +422,8 @@
             <div class="text-[10px] text-slate-400 font-normal truncate">8 Elite • LiquidCool</div>
           </button>
           <button type="button" data-device-id="iphonefold" class="preset-device px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-200 transition text-left">
-            <div class="truncate">iPhone Fold (Dual)</div>
-            <div class="text-[10px] text-slate-400 font-normal truncate">A19 Pro • Gập đôi</div>
+            <div class="truncate">iPhone Duo (Fold)</div>
+            <div class="text-[10px] text-slate-400 font-normal truncate">A20 Pro • Gập đôi • IP68</div>
           </button>
           <button type="button" data-device-id="zfold6" class="preset-device px-2 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition text-left">
             <div class="truncate">Galaxy Z Fold6</div>
@@ -891,7 +894,7 @@
           cornerRadius: 11, frontCutout: 'punch', frameColor: '#a5a59b', frameMat: 'titanium', backColor: '#1d2026', backType: 'matteGlass', accent: '#e2e8f0',
           camStyle: 'samsung4', camLayout: { count: 4, lens: 0.0, island: 'vert' }, logoText: 'SAMSUNG', chipPos: { x: 0.5, y: 0.34 },
           ipx: 'IP68', ip6x: true, depthM: 1.5, ipMinutes: 30, ipConfidence: 0.98, massG: 218, thickMm: 8.2, aspect: 2.15,
-          batteryMah: 5000, os: 'One UI 7'
+          jetRating: 'IP69', batteryMah: 5000, os: 'One UI 7'
         }),
         xiaomi15u: D({
           id: 'xiaomi15u', name: 'Xiaomi 15 Ultra',
@@ -984,14 +987,16 @@
           batteryMah: 5300, os: 'HyperOS 2'
         }),
         iphonefold: D({
-          id: 'iphonefold', name: 'iPhone Fold (Dual)',
-          soc: 'Apple A19 Pro (3nm)', cores: 'CPU 6 nhân / GPU 6 nhân', mem: '12 GB / Dual 120 Hz',
-          coolingLabel: 'Mỏng gập đôi (Dễ nóng)', maxFps: 120, gpuPower: 1.12, coolingFactor: 0.9, heatGen: 1.14, baseW: 9.6,
-          cornerRadius: 14, frontCutout: 'punch', frameColor: '#cbd5e1', frameMat: 'titanium', backColor: '#2b2d33', backType: 'matteGlass', accent: '#f59e0b',
-          camStyle: 'iphone3', camLayout: { count: 3, lens: 0.0, island: 'square' }, logoText: 'iPhone', chipPos: { x: 0.7, y: 0.28 },
-          isFoldable: true, foldType: 1, folds: 1, hingePeak: 85,
-          ipx: 'IP48', ip6x: true, depthM: 1.5, ipMinutes: 30, ipConfidence: 0.7, massG: 238, thickMm: 11.0, aspect: 2.2,
-          batteryMah: 4800, os: 'iOS Fold'
+          id: 'iphonefold', name: 'iPhone Duo',
+          soc: 'Apple A20 Pro (2nm)', cores: 'CPU 6 nhân (2P+4E) / GPU 7 nhân', mem: '12 GB / 120 Hz Dual OLED',
+          coolingLabel: 'Siêu mỏng 5.2mm (Dễ nóng)', maxFps: 120, gpuPower: 1.24, coolingFactor: 0.86, heatGen: 1.16, baseW: 9.4,
+          cornerRadius: 16, frontCutout: 'punch', frameColor: '#cbd5e1', frameMat: 'titanium', backColor: '#23252b', backType: 'matteGlass', accent: '#e2e8f0',
+          camStyle: 'iphone2diag', camLayout: { count: 2, lens: 0.0, island: 'square' }, logoText: 'iPhone', chipPos: { x: 0.68, y: 0.28 },
+          isFoldable: true, foldType: 1, folds: 1, hingePeak: 90,
+          ipx: 'IP68', ip6x: true, depthM: 6, ipMinutes: 30, ipConfidence: 0.96, massG: 254, thickMm: 11.3, aspect: 2.16,
+          batteryMah: 4883, os: 'iOS 27',
+          worldW: 0.1646, worldH: 0.1178,
+          dualIpNote: 'IP68 · 6m/30′ (gấp cần bảo quản khô)'
         }),
         zfold6: D({
           id: 'zfold6', name: 'Samsung Galaxy Z Fold6',
@@ -1073,7 +1078,7 @@
           coolingLabel: 'Iceberg Dual VC 11480mm²', maxFps: 120, gpuPower: 1.17, coolingFactor: 1.3, heatGen: 0.95, baseW: 9.9,
           cornerRadius: 17, frontCutout: 'punch', frameColor: '#9a3412', frameMat: 'aluminium', backColor: '#3b1510', backType: 'glass', accent: '#f97316',
           camStyle: 'redmi', camLayout: { count: 3, lens: 0.0, island: 'square' }, logoText: 'realme', chipPos: { x: 0.5, y: 0.42 },
-          ipx: 'IP69', ip6x: true, depthM: 2.0, ipMinutes: 30, ipConfidence: 0.95, massG: 222, thickMm: 8.55, aspect: 2.17,
+          ipx: 'IP69', ip6x: true, depthM: 2.0, ipMinutes: 30, ipConfidence: 0.93, massG: 222, thickMm: 8.55, aspect: 2.17, jetRating: 'IP69K',
           batteryMah: 5800, os: 'Realme UI 6'
         }),
         magic7p: D({
@@ -1209,6 +1214,9 @@
         waterIngress: 0, wetness: 0, condensation: 0, corrosion: 0,
         dropCount: 0, cameraDamaged: false, backDamage: 0, backRemoved: false, screenProtector: false, protectorWear: 0, ipConfidence: 0.95, fxRings: [],
         screenGlitch: 0, flashAlpha: 0,
+        screenBlackout: false, frameCracked: false, frameCracked2: false, cameraCracked: false,
+        hingeJamForce: 0, tortureHold: 0, tortureHits: 0, screenDead: false, speakerDead: false,
+        chargePortDead: false, dustFilled: 0, lastTortureAt: 0,
         shakeOffset: { x: 0, y: 0 },
         // 3D view
         view: { yaw: -0.42, pitch: 0.16, zoom: 1, velYaw: 0, velPitch: 0, dragging: false, moved: 0 },
@@ -1484,7 +1492,7 @@
 
         // artwork resolutions
         const dev = state.activeDevice;
-        const aspect = dev.isFoldable ? (dev.folds === 2 ? 0.156 / 0.219 : 0.135 / 0.155) : (1 / dev.aspect);
+        const aspect = dev.isFoldable ? (() => { const ws = deviceWorldSize(dev); return ws.w / ws.h; })() : (1 / dev.aspect);
         const tw = 420, th = Math.round(tw / aspect);
         if (screenTex.width !== tw || screenTex.height !== th) {
           screenTex.width = tw; screenTex.height = th;
@@ -1504,7 +1512,7 @@
           const rScreen = 0.0015;
           const t = Math.max(0.0024, foldedT / 2 - rScreen);
           if (dev.folds === 2) return { w: 0.156, h: 0.219, t, rScreen };
-          return { w: 0.136, h: 0.156, t, rScreen };
+          return { w: dev.worldW || 0.136, h: dev.worldH || 0.156, t, rScreen };
         }
         const h = 0.162;
         return { w: h / dev.aspect, h, t: dev.thickMm * MM, rScreen: 0 };
@@ -2109,8 +2117,15 @@
         if (!dev.isFoldable || dev.folds !== 1) return;
         const W = coverTex.width, H = coverTex.height;
         const ctx = coverCtx;
-        const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen;
+        const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen || state.screenBlackout || state.screenDead;
         ctx.clearRect(0, 0, W, H);
+        if (state.screenBlackout && !state.isExploded && !state.isDeadBattery && state.powerMode !== 'off' && !state.boardFrozen) {
+          ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+          const flick = Math.sin(now / 130) > 0.2;
+          ctx.fillStyle = flick ? 'rgba(56,189,248,0.35)' : 'rgba(56,189,248,0.12)';
+          ctx.fillRect(W * 0.5 - 1, 0, 2, H);
+          return;
+        }
         if (off) {
           ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, W, H);
           if (state.waterIngress > 0.3) { ctx.fillStyle = 'rgba(56,189,248,0.18)'; ctx.fillRect(0, 0, W, H); }
@@ -2441,8 +2456,20 @@
         if (state.booting && bootElapsed >= 2200) state.booting = false;
         // 1. Workload content
         const isFold = dev.isFoldable;
-        const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen;
-        if (off) {
+        const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen || state.screenBlackout || state.screenDead;
+        if (state.screenBlackout && !state.isExploded && !state.isDeadBattery && state.powerMode !== 'off' && !state.boardFrozen) {
+          ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, H);
+          // chỉ còn vài sọc lẻ + một đốm sáng nhỏ do nứt lớp OLED (hiện tượng thật khi búa đập vào driver)
+          const flick = Math.sin(now / 130) > 0.2;
+          ctx.fillStyle = flick ? 'rgba(56,189,248,0.35)' : 'rgba(56,189,248,0.12)';
+          ctx.fillRect(W * 0.5 - 1, 0, 2, H);
+          if (flick) {
+            ctx.fillStyle = 'rgba(168,85,247,0.25)';
+            ctx.fillRect(0, H * 0.78, W, 1.5);
+          }
+          ctx.fillStyle = 'rgba(100,116,139,0.5)'; ctx.font = 'bold 11px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+          ctx.fillText('DISPLAY DEAD', W / 2, H * 0.465);
+        } else if (off) {
           ctx.fillStyle = state.isExploded ? '#09090b' : '#020617';
           ctx.fillRect(0, 0, W, H);
           if (state.isExploded) {
@@ -2518,8 +2545,14 @@
             if (state.cameraDamaged) {
               ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 2;
               ctx.beginPath(); ctx.moveTo(14, cy - 52); ctx.lineTo(W - 20, cy + 36); ctx.stroke();
+              if (state.cameraCracked) {
+                // mạng nhện nứt kính che toàn màn (thấy rõ vỡ kính camera thật)
+                ctx.save(); ctx.strokeStyle = 'rgba(241,245,249,0.55)'; ctx.lineWidth = 1.2;
+                for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2 + 0.4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * W * 0.47, cy + Math.sin(a) * H * 0.5); ctx.stroke(); }
+                ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+              }
               ctx.fillStyle = 'rgba(248, 113, 113, 0.9)'; ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
-              ctx.fillText('⚠️ KÍNH CAM BỊ NỨT', cx, cy + 54);
+              ctx.fillText(state.cameraCracked ? '⚠️ KÍNH CAM VỠ' : '⚠️ KÍNH CAM BỊ NỨT', cx, cy + 54);
             }
             ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(W / 3, 60); ctx.lineTo(W / 3, H - 60); ctx.stroke();
@@ -2603,6 +2636,17 @@
         }
 
         // 2. Damage overlays
+        // nứt khung: vết rạn ở rìa màn hình
+        if (state.frameCracked || state.frameCracked2) {
+          ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,0.5)'; ctx.lineWidth = 1.4;
+          const nCrack2 = state.frameCracked2 ? 8 : 4;
+          for (let i = 0; i < nCrack2; i++) {
+            const y0 = H * (0.12 + 0.76 * (i / nCrack2));
+            ctx.beginPath(); ctx.moveTo(1, y0); ctx.lineTo(9 + (i % 3) * 4, y0 + 9); ctx.lineTo(2, y0 + 18); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(W - 1, y0 + 14); ctx.lineTo(W - 10 - (i % 2) * 5, y0 + 6); ctx.lineTo(W - 2, y0 - 4); ctx.stroke();
+          }
+          ctx.restore();
+        }
         const foldCount = dev.folds;
         if (dev.isFoldable) {
           ctx.save();
@@ -2616,6 +2660,11 @@
           ctx.save();
           ctx.strokeStyle = `rgba(148,163,184,${0.15 + wear * 0.5})`; ctx.lineWidth = 4 + wear * 10;
           for (let i = 1; i < foldCount; i++) { ctx.beginPath(); ctx.moveTo(W * i / foldCount, 0); ctx.lineTo(W * i / foldCount, H); ctx.stroke(); }
+          // nếp gấp gằn đỏ khi kẹt / rách cáp màn
+          if (state.hingeJammed) {
+            ctx.strokeStyle = `rgba(239,68,68,${0.35 + 0.25 * Math.sin(now / 180)})`; ctx.lineWidth = 2.5;
+            for (let i = 1; i < foldCount; i++) { ctx.beginPath(); ctx.moveTo(W * i / foldCount, 0); ctx.lineTo(W * i / foldCount, H); ctx.stroke(); }
+          }
           ctx.restore();
         }
         // burn marks
@@ -2711,6 +2760,38 @@
         // Drawn directly on backTex after artwork
         const dev = state.activeDevice;
         const W = backTex.width, H = backTex.height, ctx = backCtx;
+        // vỡ kính camera: các vết nứt kính hình mạng nhện trên cụm camera
+        if (state.cameraCracked) {
+          const lay = dev.camLayout || {};
+          let cx = W * 0.08 + W * 0.15, cy = H * 0.02 + W * 0.15;
+          if (lay.island === 'circleBig' || lay.island === 'circleMid') { cx = W * 0.5; cy = H * 0.09 + W * 0.21; }
+          else if (lay.island === 'plateau') { cx = W * 0.3; cy = H * 0.08; }
+          ctx.save(); ctx.strokeStyle = 'rgba(241,245,249,0.75)'; ctx.lineWidth = 1.4;
+          for (let i = 0; i < 9; i++) {
+            const a = (i / 9) * Math.PI * 2 + 0.3;
+            ctx.beginPath(); ctx.moveTo(cx, cy);
+            let x = cx, y = cy;
+            for (let k = 0; k < 3; k++) { x += Math.cos(a + (k % 2 ? 0.25 : -0.2)) * 9; y += Math.sin(a + (k % 2 ? 0.25 : -0.2)) * 9; ctx.lineTo(clamp(x, 2, W - 2), clamp(y, 2, H - 2)); }
+            ctx.stroke();
+          }
+          ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(241,245,249,0.5)'; ctx.stroke();
+          ctx.restore();
+        }
+        // nứt khung kim loại (rạn chân chim chạy dọc thành máy)
+        if (state.frameCracked || state.frameCracked2) {
+          ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,0.55)'; ctx.lineWidth = 1.6;
+          const nCrack = state.frameCracked2 ? 9 : 5;
+          for (let i = 0; i < nCrack; i++) {
+            const y0 = H * (0.1 + 0.8 * (i / nCrack));
+            ctx.beginPath(); ctx.moveTo(2, y0);
+            ctx.lineTo(2 + 8 + (i % 3) * 5, y0 + (i % 2 ? 12 : -10));
+            ctx.lineTo(2 + 3, y0 + (i % 2 ? 24 : -20)); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(W - 2, y0 + 20);
+            ctx.lineTo(W - 12 - (i % 3) * 4, y0 + 8);
+            ctx.lineTo(W - 3, y0 - 4); ctx.stroke();
+          }
+          ctx.restore();
+        }
         if (state.cracksBack.length > 0) {
           ctx.save(); ctx.strokeStyle = 'rgba(226,232,240,0.65)'; ctx.lineWidth = 1.8;
           state.cracksBack.forEach(pts => {
@@ -3128,13 +3209,17 @@
           state.shakeOffset.y = (Math.random() - 0.5) * mag;
           if (state.overloadAccum >= 100 || state.Tchip >= 102) triggerExplosion();
         }
-        // ---- water corrosion while wet ----
+        // ---- water corrosion while wet (mạch bị ăn mòn dần → chết hẳn nếu không sấy khô) ----
         if (state.waterIngress > 0.1 && !state.isExploded) {
           state.corrosion = Math.min(1, state.corrosion + dt * 0.03 * state.waterIngress);
           if (Math.random() < state.waterIngress * 0.1) { state.screenGlitch = 0.12; }
+          if (state.corrosion > 0.35 && Math.random() < 0.004) { addOledLine(rand(0.15, 0.85), 0.5, Math.random() > 0.5); }
+          if (state.corrosion > 0.55 && Math.random() < 0.004) { addInkBlob(rand(0.2, 0.8), rand(0.2, 0.8), 6, 32); }
           if (state.corrosion > 0.75 && Math.random() < 0.015) {
             state.boardFrozen = true; state.fps = 0; playZapSound(); updateDamageLog();
           }
+          if (state.corrosion > 0.6 && Math.random() < 0.004) { state.speakerDead = true; state.chargePortDead = true; }
+          if (state.corrosion > 0.85 && Math.random() < 0.01) { state.screenBlackout = true; }
         }
         if (state.screenGlitch > 0) state.screenGlitch = Math.max(0, state.screenGlitch - dt);
         // ink blob growth
@@ -3231,26 +3316,44 @@
         // effective contact time ~2.2ms (glass on concrete) → force
         const impactEnergyJ = 0.5 * massKg * vImpact * vImpact * 1.9; // stiffer surface multiplies decel energy
 
-        // Glass strength model: toughness by era/class, hit type (corner / edge / face)
-        const glassTough = dev.id === 'iphone11' || dev.id === 'iphonexr' || dev.id === 'galaxya15' ? 0.72
-          : dev.id === 'iphone13' || dev.id === 's20fe' ? 0.86
-          : dev.id === 's24u' || dev.id === 's25u' ? 1.12 : 1.0;
-        const protector = state.screenProtector ? 0.55 : 1.0; // tempered glass absorbs impact
+        // Glass strength model: toughness by era/class (Ceramic Shield, Victus 2, tempered aluminium-silicate...)
+        const glassTough = dev.id === 'iphone11' || dev.id === 'iphonexr' ? 0.74
+          : dev.id === 'galaxya15' ? 0.66
+          : dev.id === 'iphone13' ? 0.92
+          : dev.id === 's20fe' ? 0.86
+          : dev.id === 's24u' || dev.id === 's25u' ? 1.25
+          : dev.id === 'iphone16pm' || dev.id === 'iphone17pm' || dev.id === 'iphonefold' ? 1.35
+          : dev.id === 'zfold6' ? 1.05
+          : 1.0;
+        const protector = state.screenProtector ? 0.5 : 1.0; // tempered glass absorbs impact
         const crackedAlready = state.cracksFront.length > 0 || state.drillHoles.length > 0 || state.dents.some(d => d.side === 'front');
         const edgeHit = angleDeg < 26 || angleDeg > 154;
-        const cornerHit = edgeHit && Math.random() < 0.7;
-        const hitMult = cornerHit ? 2.3 : edgeHit ? 1.45 : 0.72;
+        const cornerHit = edgeHit && Math.random() < 0.65;
+        // mặt kính phẳng rất bền khi va đập mặt phẳng (năng lượng phân bố đều) → hệ số thấp
+        const hitMult = cornerHit ? 2.1 : edgeHit ? 1.35 : 0.55;
 
         // Impact severity (J-equivalent), compared against glass strength thresholds
         const severity = impactEnergyJ * hitMult / glassTough / protector;
-        const willCrackFront = severity > (state.bendFlash > 0 ? 1.8 : 2.9) * (crackedAlready ? 0.45 : 1.0);
-        const willCrackBack = severity > 3.4 * (state.cracksBack.length > 0 ? 0.5 : 1.0);
+        const willCrackFront = severity > (state.bendFlash > 0 ? 2.2 : 3.6) * (crackedAlready ? 0.5 : 1.0);
+        const willCrackBack = severity > 4.3 * (state.cracksBack.length > 0 ? 0.55 : 1.0);
 
-        // Damage accumulation (ductile)
-        state.durability = Math.max(0, state.durability - clamp(severity * 4.2, 3, 32));
+        // Damage accumulation (ductile) — va đập thường chỉ móp/xước nhẹ, không tụt 30% mỗi lần
+        state.durability = Math.max(0, state.durability - clamp(severity * 2.6, 1.5, 26));
 
         const pos = { x: layout.cx, y: layout.cy };
         state.shakeOffset = { x: rand(-15, 15), y: 12 };
+
+        // máy gập: rơi khi đang gập dồn lực vào bản lề + cạnh máy
+        if (dev.isFoldable) {
+          const foldedNow = state.hingeAngle > 60;
+          const hingeDmg = (foldedNow ? 1 : 0.35) * clamp(severity * 0.9, 0.6, 14);
+          state.hingeHealth = Math.max(0, state.hingeHealth - hingeDmg);
+          if (state.hingeHealth < 20 && Math.random() < 0.25) {
+            state.hingeJammed = true;
+            toast('💀 Rơi trúng bản lề — trục gập biến dạng, bản lề KẸT!');
+          }
+          updateHingeUI();
+        }
 
         // trigger visual drop animation
         state.dropAnim = {
@@ -3271,8 +3374,18 @@
         const dev = state.activeDevice;
         const r = anim.result;
         const hitX = anim.hitX, hitY = anim.hitY;
-        // dents on frame
-        state.dents.push({ side: anim.hitFace, rx: hitX, ry: hitY, r: rand(5, 9), depth: clamp(r.impactEnergyJ * 3, 2, 10) });
+        // móp khung — chỉ tính móp rõ khi đủ mạnh
+        if (r.severity > 2.5) state.dents.push({ side: anim.hitFace, rx: hitX, ry: hitY, r: rand(5, 9), depth: clamp(r.impactEnergyJ * 3, 2, 10) });
+        // khung nhôm/titan bị nứt khi va đập góc rất mạnh
+        if (r.cornerHit && r.severity > 6.2) {
+          state.frameCracked = true;
+          toast('🔩 Va đập góc mạnh — khung kim loại bị NỨT/rạn chân');
+        }
+        if (r.severity > 9.5) {
+          state.frameCracked2 = true;
+          state.bendX += rand(-0.004, 0.004);
+          toast('💥 Cú rơi cực mạnh — khung cong vênh, cấu trúc máy biến dạng!');
+        }
         if (anim.hitFace === 'front' && state.screenProtector && r.willCrackFront) {
           state.screenProtector = false; state.protectorWear = 0;
           playGlassCrack();
@@ -3285,30 +3398,41 @@
             const cy = r.cornerHit ? (hitY > 0.5 ? 0.94 : 0.06) : hitY;
             state.cracksFront.push(...generateCracks(cx, cy, 1.3, r.cornerHit ? 13 : 10));
             playGlassCrack();
-            if (r.severity > 5.5) addOledLine(hitX, hitY, false);
-            if (r.severity > 7.5) addInkBlob(hitX, hitY, 6, 30);
+            if (r.severity > 6.5) addOledLine(hitX, hitY, false);
+            if (r.severity > 8.5) addInkBlob(hitX, hitY, 6, 30);
             addOledLine(hitX, hitY, true);
-            if (r.severity > 6.5) {
+            if (r.severity > 8.0) {
               state.cracksBack.push(...generateCracks(1 - hitX, hitY, 1.0, 8));
               state.cameraDamaged = true;
             }
+            if (r.severity > 10.5) {
+              // rơi cực mạnh → có thể chết màn OLED
+              state.screenBlackout = state.screenBlackout || Math.random() < 0.35;
+              state.backDamage += 0.5;
+              if (state.backDamage >= 2.0 && !state.boardFrozen) { state.boardFrozen = true; state.fps = 0; }
+            }
           } else {
-            toast('💥 Va chạm nhẹ — kính còn nguyên (chỉ xước nhẹ)');
+            // không nứt nhưng kính xước / móp khung nhẹ
+            state.scratchesFront.push({ rx1: clamp(hitX - 0.05, 0.03, 0.97), ry1: clamp(hitY - 0.04, 0.03, 0.97), rx2: clamp(hitX + 0.05, 0.03, 0.97), ry2: clamp(hitY + 0.04, 0.03, 0.97) });
+            toast('💥 Va chạm nhẹ — kính còn nguyên (chỉ xước nhẹ, khung hơi móp)');
           }
         } else {
           if (r.willCrackBack) {
             state.cracksBack.push(...generateCracks(hitX, hitY, 1.3, 11));
             playGlassCrack();
             state.cameraDamaged = true;
-            if (r.severity > 6.5) { state.cracksFront.push(...generateCracks(1 - hitX, hitY, 1.0, 7)); addOledLine(1 - hitX, hitY, true); }
+            if (r.severity > 8.0) { state.cracksFront.push(...generateCracks(1 - hitX, hitY, 1.0, 7)); addOledLine(1 - hitX, hitY, true); }
+            if (r.severity > 9.5) { state.cameraCracked = true; state.screenBlackout = state.screenBlackout || Math.random() < 0.25; }
           } else {
+            state.scratchesBack.push({ rx1: clamp(hitX - 0.05, 0.03, 0.97), ry1: clamp(hitY - 0.04, 0.03, 0.97), rx2: clamp(hitX + 0.05, 0.03, 0.97), ry2: clamp(hitY + 0.04, 0.03, 0.97) });
             toast('💥 Va chạm mặt lưng — trầy nhẹ, chưa nứt');
           }
         }
         // internal shock: board chips
-        if (r.severity > 4.5) applyBackBoardDamage(clamp((r.severity - 4) * 0.14, 0.12, 0.55), hitX, hitY);
-        // water seal damaged by drops/dents
-        if (state.dents.length >= 2 || state.cracksFront.length + state.cracksBack.length > 0) state.ipConfidence = Math.max(0.2, state.ipConfidence - 0.15);
+        if (r.severity > 6.0) applyBackBoardDamage(clamp((r.severity - 6) * 0.12, 0.1, 0.5), hitX, hitY);
+        // water seal damaged by drops/dents (móp sâu hoặc nứt mới phá seal)
+        if (state.cracksFront.length + state.cracksBack.length > 0) state.ipConfidence = Math.max(0.2, state.ipConfidence - 0.15);
+        else if (state.dents.length >= 3) state.ipConfidence = Math.max(0.25, state.ipConfidence - 0.08);
         updateDamageLog();
       }
 
@@ -3322,48 +3446,84 @@
       }
 
       // ---- WATER / IP ----
-      function triggerWaterTest(immerse = false) {
+      // IP DUAL THẬT: mỗi máy có 2 chỉ số riêng — IP5X/IP6X (bụi) và IPX7/IPX8 (nước) + IPX9 (tia áp lực).
+      //   - IP48 = bụi cấp 4 (có hạt >1mm vẫn vào) + nước cấp 8 (ngâm ≥1m) → KHÔNG chịu được tia nước mạnh/bụi mịn.
+      //   - IP68 = bụi tuyệt đối 6 + nước 8; chỉ máy có jetRating mới chịu được tia áp suất IP69.
+      //   - IPX0 = không chuẩn: nước vào là toi.
+      //   - Máy đã nứt/hở/móp/khoan → seal vỡ, nước vào bất kể chuẩn gì.
+      function ipProfile(dev) {
+        const code = dev.ipx || 'IPX0';
+        const m = /^IP(\d)(\d)$/.exec(code);
+        const dust = m ? Number(m[1]) : (dev.ip6x ? 6 : 0);
+        const water = m ? Number(m[2]) : (code === 'IPX8' ? 8 : code === 'IPX7' ? 7 : code === 'IPX4' ? 4 : 0);
+        return { code, dust, water, depthM: dev.depthM || 0, minutes: dev.ipMinutes || 0, jet: dev.jetRating || null, ipx8Only: !dev.ip6x };
+      }
+      function ipTest(kind) {
+        // kind: 'splash' (mưa/rót nước) | 'dunk' (ngâm 1.5m/30') | 'jet' (tia áp lực cao) | 'dust' (bụi mịn)
         if (state.isExploded) return;
         ensureAudio(); playWaterSplash();
         const dev = state.activeDevice;
-        const ip = dev.ipx;
+        const prof = ipProfile(dev);
         const breached = state.backRemoved || state.cracksFront.length > 0 || state.cracksBack.length > 0 ||
-          state.drillHoles.length > 0 || state.dents.length >= 2;
-        state.ipConfidence = breached ? Math.min(state.ipConfidence ?? 0.95, 0.25) : Math.max(state.ipConfidence ?? 0.95, dev.ipConfidence);
-        const depthExceeded = immerse; // full submerge 1.5m test
-        const noRating = ip === 'IPX0';
-        const limited = ip === 'IP54' || ip === 'IP53' || ip === 'IP52' || ip === 'IPX4' || ip === 'IP44';
-        const ipx8Only = !dev.ip6x; // e.g. IPX8 (no dust seal / no water jet rating)
+          state.drillHoles.length > 0 || state.dents.length >= 3 || state.cameraCracked || state.bendX !== 0;
+        const isWater = kind !== 'dust';
+        let ingress = 0, why = '';
+        if (breached) { ingress = isWater ? 0.5 : 0.3; why = 'vết nứt/hở lưng/móp'; }
+        else if (prof.code === 'IPX0') { ingress = isWater ? 0.55 : 0.5; why = 'máy không có chuẩn IP'; }
+        else if (kind === 'jet') {
+          if (prof.jet) { /* IP69/69K: chịu được */ }
+          else if (prof.water >= 8) { ingress = Math.random() < 0.22 ? 0.18 : 0; why = prof.code + ' không chịu được tia áp lực cao'; }
+          else { ingress = 0.45; why = prof.code + ' không chịu tia nước mạnh'; }
+        } else if (kind === 'dunk') {
+          const depthOk = dev.depthM >= 1.5;
+          if (prof.water >= 8 && depthOk) { ingress = Math.random() < 0.07 ? 0.15 : 0; why = prof.code + ' đúng chuẩn nhưng seal lâu ngày rỉ nhẹ'; }
+          else if (prof.water >= 7) { ingress = Math.random() < 0.2 ? 0.25 : 0; why = prof.code + ' chỉ chịu ngâm 1m'; }
+          else { ingress = 0.5; why = prof.code + ' không chịu ngâm sâu'; }
+        } else if (kind === 'splash') {
+          if (prof.water >= 7) { ingress = Math.random() < 0.04 ? 0.1 : 0; why = 'mưa nhẹ'; }
+          else if (prof.water >= 4) { ingress = Math.random() < 0.25 ? 0.15 : 0; why = prof.code + ' chỉ chống nước bắn nhẹ'; }
+          else { ingress = 0.4; why = prof.code + ' không chống nước'; }
+        } else if (kind === 'dust') {
+          if (prof.dust >= 6) { ingress = 0; }
+          else if (prof.dust >= 5) { ingress = Math.random() < 0.3 ? 0.12 : 0; why = prof.code + ' chống bụi hạn chế (vẫn vào hạt >1mm)'; }
+          else { ingress = 0.35; why = prof.code + ' bụi vào tự do'; }
+        }
 
-        let ingress = 0;
-        if (noRating) ingress = 0.55;
-        else if (breached) ingress = 0.5;
-        else if (immerse && dev.depthM < 2.0 && Math.random() < 0.12) ingress = 0.2; // over-pressure test
-        else if (limited && immerse) ingress = 0.35;
-
-        state.wetness = Math.min(1, state.wetness + (immerse ? 0.6 : 0.3));
-
+        state.wetness = Math.min(1, state.wetness + (isWater ? (kind === 'dunk' ? 0.7 : 0.35) : 0));
         if (ingress > 0) {
-          state.waterIngress = Math.min(1, state.waterIngress + ingress);
-          state.durability = Math.max(0, state.durability - 22);
-          state.screenGlitch = 0.5;
-          addOledLine(rand(0.2, 0.8), 0.5, true);
-          playZapSound();
-          toast(`💧 NƯỚC VÀO MÁY! (${breached ? 'vết nứt/hở lưng' : (noRating ? 'máy không có chuẩn IP' : 'vượt chuẩn ' + ip)})`);
+          if (isWater) {
+            state.waterIngress = Math.min(1, state.waterIngress + ingress);
+            state.durability = Math.max(0, state.durability - 22);
+            state.screenGlitch = 0.5;
+            addOledLine(rand(0.2, 0.8), 0.5, true);
+            state.screenDead = Math.random() < 0.25;
+            state.speakerDead = Math.random() < 0.4;
+            state.chargePortDead = state.chargePortDead || Math.random() < 0.45;
+            playZapSound();
+            toast(`💧 NƯỚC VÀO MÁY! (${why || 'vượt chuẩn ' + prof.code})`);
+          } else {
+            state.dustFilled = Math.min(1, (state.dustFilled || 0) + ingress);
+            state.durability = Math.max(0, state.durability - 10);
+            if (Math.random() < 0.4) state.cameraDamaged = true;
+            toast(`🌪️ BỤI VÀO MÁY! (${why || 'vượt chuẩn bụi ' + prof.code})`);
+          }
           updateDamageLog();
           return;
         }
-        // Survived IP test → cools via evaporation, some condensation
-        state.wetness = Math.min(1, state.wetness + 0.4);
-        state.Tchip = Math.max(state.ambientC - 4, state.Tchip - (immerse ? 12 : 7));
-        state.Tback = Math.max(state.ambientC - 4, state.Tback - (immerse ? 10 : 6));
-        state.Tglass = Math.max(state.ambientC - 4, state.Tglass - (immerse ? 10 : 6));
-        if (immerse && ip === 'IP48' || immerse && ipx8Only) {
-          toast(`💧 ${ip}: chịu nước nhưng KHÔNG chịu được nước áp lực/tia mạnh — may mắn không sao`);
+        // Survived → cools via evaporation, condensation
+        if (isWater) {
+          state.wetness = Math.min(1, state.wetness + 0.4);
+          state.Tchip = Math.max(state.ambientC - 4, state.Tchip - (kind === 'dunk' ? 12 : 7));
+          state.Tback = Math.max(state.ambientC - 4, state.Tback - (kind === 'dunk' ? 10 : 6));
+          state.Tglass = Math.max(state.ambientC - 4, state.Tglass - (kind === 'dunk' ? 10 : 6));
+          toast(`💧 ${prof.code} CHUẨN THẬT! Máy kín nước, chỉ mát hơn (bay hơi) · tổn thất ít`);
         } else {
-          toast(`💧 ${ip} CHUẨN THẬT! Máy kín nước, chỉ mát hơn (bay hơi) · tổn thất ít`);
+          toast(`🌪️ ${prof.code} kín bụi! Không có hạt bụi nào vào tới bo mạch.`);
         }
         updateDamageLog();
+      }
+      function triggerWaterTest(immerse = false) {
+        ipTest(immerse ? 'dunk' : 'splash');
       }
 
       // ---- BEND (plastic deformation) ----
@@ -3372,16 +3532,24 @@
         ensureAudio(); playDropSound();
         state.shakeOffset = { x: 10, y: 0 };
         const dev = state.activeDevice;
-        const isFragile = dev.isFoldable || dev.id === 'iphone15pm' || state.Tchip < -10;
-        const dmg = isFragile ? 26 : 14;
+        // Vật liệu khung thật: titan cứng gấp ~1.4x nhôm; máy gập yếu ở bản lề; máy nóng/lạnh cực đoan giòn hơn.
+        const matYield = FRAME_MATS[dev.frameMat] ? FRAME_MATS[dev.frameMat].yield : 1.0;
+        const isFragile = dev.isFoldable || dev.id === 'iphone15pm' || state.Tchip < -10 || state.Tchip > 70;
+        const dmg = clamp((dev.isFoldable ? 20 : 9) / matYield * (state.Tchip < -10 ? 1.5 : 1), 4, 26);
         state.durability = Math.max(0, state.durability - dmg);
-        // permanent bend grows
-        state.bendX += rand(-0.0035, 0.0035) + (Math.random() < 0.5 ? 0.003 : -0.003);
+        // Biến dạng dẻo vĩnh viễn: phụ thuộc độ cứng vật liệu
+        state.bendX += (rand(-0.003, 0.003) + (Math.random() < 0.5 ? 0.0025 : -0.0025)) / matYield;
         state.bendX = clamp(state.bendX, -0.02, 0.02);
-        state.bendY += rand(-0.002, 0.002);
+        state.bendY += rand(-0.002, 0.002) / matYield;
         state.bendFlash = 1;
+        if (dev.isFoldable) {
+          // Bẻ máy gập → lực dồn vào bản lề, nứt cáp màn ở nếp gấp
+          state.hingeHealth = Math.max(0, state.hingeHealth - 12);
+          addOledLine(dev.folds === 2 ? pick([0.333, 0.667]) : 0.5, 0.5, true);
+          if (state.hingeHealth < 30) state.hingeJammed = true;
+        }
         addOledLine(rand(0.42, 0.58), 0.5, true);
-        if (state.durability < 72 || isFragile) {
+        if (state.durability < 60 || isFragile) {
           state.cracksBack.push(...generateCracks(0.5, rand(0.35, 0.6), 1.0, 9));
           addInkBlob(0.5, 0.5, 6, 26);
         }
@@ -3389,9 +3557,13 @@
           state.cracksFront.push(...generateCracks(0.5, 0.5, 1.1, 8));
           state.boardFrozen = true; playZapSound();
           toast('🗜️ Bẻ quá tay! Khung biến dạng cong vĩnh viễn + gãy mạch');
+        } else if (Math.abs(state.bendX) > 0.008) {
+          toast(`🗜️ Bẻ cong nặng: khung biến dạng ${(Math.abs(state.bendX) * 1000).toFixed(1)}mm — khung nứt chân`);
+          state.frameCracked = true;
         } else {
           toast(`🗜️ Bẻ cong: khung biến dạng ${(Math.abs(state.bendX) * 1000).toFixed(1)}mm (không hồi phục!)`);
         }
+        updateHingeUI();
         updateDamageLog();
       }
 
@@ -3440,13 +3612,13 @@
         hingeHealthBar.style.background = state.hingeHealth < 30 ? 'linear-gradient(90deg,#ef4444,#f97316)' : state.hingeHealth < 65 ? 'linear-gradient(90deg,#f59e0b,#facc15)' : 'linear-gradient(90deg,#818cf8,#22d3ee)';
         if (dev.folds === 2) {
           // show both hinges note
-          foldStatusText.textContent = state.hingeJammed ? '❌ Bản lề kẹt! Không thể gập/mở tiếp (cần thay bản lề).'
-            : state.hingeHealth < 30 ? '⚠️ Bản lề rất yếu, nếp gấp có sọc màn.'
+          foldStatusText.textContent = state.hingeJammed ? '❌ Bản lề KẸT! Cố gồng gập/mở vẫn được nhưng sẽ đứt cáp màn & hỏng thêm (bấm Thay màn & Vỏ để sửa).'
+            : state.hingeHealth < 30 ? '⚠️ Bản lề rất yếu, nếp gấp có sọc màn. Gập mạnh dễ kẹt.'
             : state.hingeHealth < 70 ? 'Nếp gấp đã xuất hiện vết mờ giữa bản lề.'
             : 'Bản lề còn mới, nếp gấp chưa có vết.';
         } else {
-          foldStatusText.textContent = state.hingeJammed ? '❌ Bản lề kẹt! Không thể gập/mở tiếp (cần thay bản lề).'
-            : state.hingeHealth < 30 ? '⚠️ Bản lề rất yếu, nếp gấp có sọc màn.'
+          foldStatusText.textContent = state.hingeJammed ? '❌ Bản lề KẸT! Cố gồng gập/mở vẫn được nhưng sẽ đứt cáp màn & hỏng thêm (bấm Thay màn & Vỏ để sửa).'
+            : state.hingeHealth < 30 ? '⚠️ Bản lề rất yếu, nếp gấp có sọc màn. Gập mạnh dễ kẹt.'
             : state.hingeHealth < 70 ? 'Nếp gấp đã xuất hiện vết mờ giữa bản lề.'
             : 'Bản lề còn mới, nếp gấp chưa có vết.';
         }
@@ -3484,6 +3656,9 @@
         state.screenGlitch = 0; state.backDamage = 0; state.boardFrozen = false;
         state.hingeCycles = 0; state.hingeHealth = 100; state.hingeJammed = false;
         state.batterySwollen = 0; state.batteryHealth = 100;
+        state.screenBlackout = false; state.frameCracked = false; state.frameCracked2 = false; state.cameraCracked = false;
+        state.hingeJamForce = 0; state.tortureHits = 0; state.screenDead = false; state.speakerDead = false;
+        state.chargePortDead = false; state.dustFilled = 0;
         state.flags = { shockCracked: false, fireStarted: false };
         state.screenProtector = false; state.protectorWear = 0;
         state.ipConfidence = state.activeDevice.ipConfidence;
@@ -3522,6 +3697,11 @@
         if (state.hingeJammed) parts.unshift('❌ Bản lề kẹt');
         if (state.batterySwollen > 0.25) parts.push('Pin phồng');
         if (state.boardFrozen) parts.unshift('⛔ Hỏng bo mạch (ĐỨNG GAME!)');
+        if (state.screenBlackout || state.screenDead) parts.unshift('💀 Màn hình chết (OLED hỏng)');
+        if (state.cameraCracked) parts.push('Vỡ kính camera');
+        if (state.speakerDead) parts.push('Chết loa');
+        if (state.chargePortDead) parts.push('Hỏng cổng sạc');
+        if (state.bendX !== 0 && Math.abs(state.bendX) > 0.008) parts.push('Cong vênh nặng');
         damageLogText.textContent = parts.length === 0
           ? 'Trạng thái: Máy nguyên zin • Không có hư hỏng vật lý'
           : `Hư hỏng: ${parts.join(' • ')}`;
@@ -3565,7 +3745,7 @@
         state.view.dragging = true; state.view.velYaw = 0; state.view.velPitch = 0;
         // Kéo trực tiếp nếp gấp của máy gập: chạm gần đường nếp → kéo để gập/mở
         const dev = state.activeDevice;
-        if (dev.isFoldable && !state.hingeJammed) {
+        if (dev.isFoldable) {
           const f = screenToFace(p.x, p.y);
           const fx = dev.folds === 2 ? [0.333, 0.667] : [0.5];
           const nearCrease = f && fx.some(cx => Math.abs(f.rx - cx) < 0.14);
@@ -3660,21 +3840,52 @@
         const side = f.side, rx = f.rx, ry = f.ry;
         const mirrorRx = 1 - rx;
         const otherSide = side === 'front' ? 'back' : 'front';
-        const scratchCost = { matteGlass: 0.8, glossyGlass: 1.2, matte: 0.9, leather: 1.5, glass: 1.0 }[state.activeDevice.backType] || 1;
-        if (tool === 'hammer' && !isDrag) {
+        const dev = state.activeDevice;
+        const scratchCost = { matteGlass: 0.8, glossyGlass: 1.2, matte: 0.9, leather: 1.5, glass: 1.0 }[dev.backType] || 1;
+        const nowMs = performance.now();
+        // mỗi lần chạm là 1 "cú" — đếm số cú để biết khi nào máy chết hẳn
+        const isHit = !isDrag;
+        if (isHit) state.tortureHits = (state.tortureHits || 0) + 1;
+
+        if (tool === 'hammer') {
+          if (isDrag) return;
           ensureAudio(); playDropSound();
-          state.shakeOffset = { x: rand(-8, 8), y: 10 };
-          state.durability = Math.max(0, state.durability - (isHold ? 12 : 18));
+          state.shakeOffset = { x: rand(-9, 9), y: 11 };
+          state.flashAlpha = Math.max(state.flashAlpha, 0.08);
+          // Tác động thật: mỗi cú búa = ~35 J vào kính cường lực 0.5-thép — hòa tan cục bộ
+          const hitRnd = Math.random();
+          state.durability = Math.max(0, state.durability - (isHold ? 14 : 20));
           const targetArr = side === 'front' ? state.cracksFront : state.cracksBack;
-          targetArr.push(...generateCracks(rx, ry, 1.0, 9));
-          if (side === 'front') { addOledLine(rx, ry); addInkBlob(rx, ry, 6, 30); applyBackBoardDamage(0.35, mirrorRx, ry); }
-          else { state.cameraDamaged = true; applyBackBoardDamage(state.backRemoved ? 1.4 : 0.9, rx, ry); if (Math.random() < 0.45) addOledLine(mirrorRx, ry); }
-          state.dents.push({ side, rx, ry, r: rand(5, 8), depth: 6 });
+          targetArr.push(...generateCracks(rx, ry, 1.1, 10));
+          state.dents.push({ side, rx, ry, r: rand(6, 10), depth: 7 });
+          if (side === 'front') {
+            addOledLine(rx, ry); addOledLine(rx, ry, true);
+            if (Math.random() < 0.75) addInkBlob(rx, ry, 7, 34);
+            // Búa đập trúng khu vực driver màn (cạnh dưới / cạnh trên) → dễ chết màn hơn
+            const nearEdge = ry < 0.16 || ry > 0.84;
+            if (hitRnd < 0.35 || nearEdge) {
+              // Nứt lan tới lớp OLED / cáp màn → đen màn hoặc sọc loang
+              state.backDamage += 0.55;
+              if (state.backDamage >= 2.0 && !state.boardFrozen) { state.boardFrozen = true; state.fps = 0; playZapSound(); }
+              if (Math.random() < 0.3) { state.screenBlackout = true; toast('💀 Búa đập trúng lớp OLED — màn hình TỐI ĐEN!'); }
+            }
+          } else {
+            state.cameraDamaged = true;
+            if (Math.random() < 0.5) state.cameraCracked = true;
+            applyBackBoardDamage(state.backRemoved ? 1.6 : (Math.random() < 0.35 ? 0.9 : 0.45), rx, ry);
+            if (Math.random() < 0.6) addOledLine(mirrorRx, ry);
+            // đập mạnh vào pin (nửa dưới thân máy) → phồng pin
+            if (ry > 0.55 && Math.random() < 0.3) {
+              state.batterySwollen = Math.min(1, state.batterySwollen + 0.22);
+              state.Tboard = Math.min(115, state.Tboard + 12);
+              toast('🔋 Búa đập trúng cell pin — pin bắt đầu phồng/nóng!');
+            }
+          }
           updateDamageLog();
         } else if (tool === 'knife') {
           if (Math.random() < 0.35 || !isDrag) { ensureAudio(); playScratchSound(); }
           const protectedFront = side === 'front' && state.screenProtector;
-          state.durability = Math.max(0, state.durability - (isDrag || isHold ? 0.6 : 1.6) * scratchCost * (protectedFront ? 0.25 : 1));
+          state.durability = Math.max(0, state.durability - (isDrag || isHold ? 0.5 : 1.4) * scratchCost * (protectedFront ? 0.25 : 1));
           if (protectedFront) {
             state.protectorWear = (state.protectorWear || 0) + (isDrag || isHold ? 1 : 2.5);
             if (state.protectorWear > 100) { state.screenProtector = false; state.protectorWear = 0; toast('🛡️ Miếng dán đã rách sau nhiều vết cắt — cần dán miếng mới'); }
@@ -3682,28 +3893,44 @@
             updateDamageLog(); return;
           }
           const seg = {
-            rx1: clamp(rx - 0.035 + rand(-0.01, 0.01), 0.03, 0.97),
-            ry1: clamp(ry - 0.028 + rand(-0.01, 0.01), 0.03, 0.97),
-            rx2: clamp(rx + 0.035 + rand(-0.01, 0.01), 0.03, 0.97),
-            ry2: clamp(ry + 0.028 + rand(-0.01, 0.01), 0.03, 0.97)
+            rx1: clamp(rx - 0.045 + rand(-0.01, 0.01), 0.03, 0.97),
+            ry1: clamp(ry - 0.036 + rand(-0.01, 0.01), 0.03, 0.97),
+            rx2: clamp(rx + 0.045 + rand(-0.01, 0.01), 0.03, 0.97),
+            ry2: clamp(ry + 0.036 + rand(-0.01, 0.01), 0.03, 0.97)
           };
-          if (side === 'front' && state.scratchesFront.length < 130) state.scratchesFront.push(seg);
-          if (side === 'back' && state.scratchesBack.length < 130) state.scratchesBack.push(seg);
+          if (side === 'front' && state.scratchesFront.length < 150) state.scratchesFront.push(seg);
+          if (side === 'back' && state.scratchesBack.length < 150) state.scratchesBack.push(seg);
+          // rạch sâu đủ lâu (giữ) → nứt vi mạch màn / lộ lớp phân cực
+          if ((isHold || isDrag) && Math.random() < 0.06) {
+            const targetArr = side === 'front' ? state.cracksFront : state.cracksBack;
+            targetArr.push(...generateCracks(rx, ry, 0.5, 4));
+            if (side === 'front') addOledLine(rx, ry, Math.random() > 0.5);
+            toast('🔪 Dao rạch sâu tới lớp kính — nứt vi mạch kính lộ ra!');
+          }
           updateDamageLog();
         } else if (tool === 'torch') {
-          state.Tchip = Math.min(115, state.Tchip + (isDrag || isHold ? 1.8 : 7));
+          // Khò lửa: nhiệt cục bộ khủng khiếp (có thể lên ~400°C ngay vùng đốt)
+          state.Tchip = Math.min(115, state.Tchip + (isDrag || isHold ? 1.9 : 8));
           state.durability = Math.max(0, state.durability - (isDrag || isHold ? 0.7 : 3));
           const p = faceToScreen(rx, ry, side, 0.004);
           spawnParticle(p.x, p.y, 'fire');
-          const bm = { rx, ry, r: rand(13, 22) };
-          if (side === 'front' && state.burnMarksFront.length < 30) state.burnMarksFront.push(bm);
-          if (side === 'back' && state.burnMarksBack.length < 30 && state.burnMarksBack.length < 30) { state.burnMarksBack.push(bm); applyBackBoardDamage(0.18, rx, ry); }
+          if (Math.random() < 0.4) spawnParticle(p.x, p.y, 'smoke');
+          const bm = { rx, ry, r: rand(13, 23) };
+          if (side === 'front' && state.burnMarksFront.length < 40) state.burnMarksFront.push(bm);
+          if (side === 'back' && state.burnMarksBack.length < 40) { state.burnMarksBack.push(bm); applyBackBoardDamage(0.18, rx, ry); }
+          if (Math.random() < 0.16 && isHit) {
+            // cháy xuyên lớp → điểm ảnh chết lan (vùng đen) + cong vênh kính
+            state.screenBlackout = state.screenBlackout || Math.random() < 0.35;
+            state.bendX += rand(-0.001, 0.001);
+            addInkBlob(rx, ry, 6, 28);
+            toast('🔥 Khò quá lâu — điểm ảnh chết hàng loạt, kính cong vênh do sốc nhiệt!');
+          }
           updateDamageLog();
         } else if (tool === 'drill' && !isDrag) {
           ensureAudio(); playDropSound(); playZapSound();
           state.shakeOffset = { x: rand(-9, 9), y: 12 };
           state.durability = Math.max(0, state.durability - (isHold ? 18 : 28));
-          const holeR = Math.round(rand(11, 17));
+          const holeR = Math.round(rand(12, 19));
           if (state.drillHoles.length < 36) {
             state.drillHoles.push({ side, rx, ry, r: holeR });
             state.drillHoles.push({ side: otherSide, rx: mirrorRx, ry, r: holeR });
@@ -3713,7 +3940,9 @@
           state.cracksBack.push(...generateCracks(side === 'back' ? rx : mirrorRx, ry, 1.0, 8));
           addOledLine(fRx, ry, true); addOledLine(fRx, ry, false);
           addInkBlob(fRx, ry, 8, 36);
-          applyBackBoardDamage(1.3, side === 'back' ? rx : mirrorRx, ry);
+          applyBackBoardDamage(1.4, side === 'back' ? rx : mirrorRx, ry);
+          if (Math.random() < 0.5) { state.screenBlackout = true; }
+          if (Math.random() < 0.5) state.speakerDead = true;
           updateDamageLog();
         } else if (tool === 'bend' && !isDrag && !isHold) {
           triggerBendTest();
@@ -3727,14 +3956,16 @@
       // ---- Hinge controls ----
       function setHingeTarget(deg) {
         if (!state.activeDevice.isFoldable) return;
-        if (state.hingeJammed) { toast('❌ Bản lề đã kẹt — không thể gập/mở (bấm Thay màn & Vỏ)'); hingeSlider.value = state.hingeAngle; return; }
+        if (state.hingeJammed) {
+          toast('⚠️ Bản lề ĐANG KẸT — cố gồng gập/mở sẽ làm đứt cáp màn & hỏng thêm (bấm Thay màn & Vỏ để sửa)');
+        }
         state.hingeTarget = clamp(deg, 0, 180);
       }
       hingeSlider.addEventListener('input', (e) => setHingeTarget(Number(e.target.value)));
       foldCloseBtn.addEventListener('click', () => { ensureAudio(); setHingeTarget(180); });
       foldOpenBtn.addEventListener('click', () => { ensureAudio(); setHingeTarget(0); });
       foldStressBtn.addEventListener('click', () => {
-        if (!state.activeDevice.isFoldable || state.hingeJammed) return;
+        if (!state.activeDevice.isFoldable) return;
         ensureAudio();
         state.autoFold = { dir: state.hingeTarget > 90 ? -1 : 1, remaining: 12 };
         state.hingeTarget = state.hingeTarget > 90 ? 0 : 180;
@@ -3772,7 +4003,7 @@
         } else {
           interactTortureBtn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold bg-rose-500/20 border border-rose-400 text-rose-300 transition cursor-pointer';
           interactCoolBtn.className = 'flex-1 py-1.5 px-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-sky-300 border border-transparent transition cursor-pointer';
-          canvasInteractHint.innerHTML = '💥 <b>Sự cố</b>: Chạm/kéo lên máy để dùng công cụ đang chọn (búa, dao, khò, khoan...)';
+          canvasInteractHint.innerHTML = '💥 <b>Phá máy</b>: Chạm/kéo lên máy để dùng công cụ (búa, dao, khò, khoan...). Bản lề kẹt vẫn cố gồng được nhưng sẽ hư thêm!';
         }
         state.hoverBackPos = null;
       }
@@ -3791,6 +4022,11 @@
         if (state.tortureTool === 'water') triggerWaterTest(false);
         else if (state.tortureTool === 'bend') triggerBendTest();
         else if (state.tortureTool === 'impact') triggerDrop(rand(0, 180));
+      }));
+
+      document.querySelectorAll('.ip-test-btn').forEach(btn => btn.addEventListener('click', () => {
+        setInteractMode('torture');
+        ipTest(btn.getAttribute('data-torture'));
       }));
 
       document.querySelectorAll('.cooler-tool-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -4013,7 +4249,12 @@
         deviceTitleTag.textContent = dev.name;
         specSoc.textContent = dev.soc; specCores.textContent = dev.cores;
         specMem.textContent = dev.mem; specCooling.textContent = dev.coolingLabel;
-        specIp.textContent = dev.ipx === 'IPX0' ? 'Không có chuẩn IP (dễ vào nước)' : `${dev.ipx} · ${dev.depthM}m / ${dev.ipMinutes} phút`;
+        if (dev.ipx === 'IPX0') specIp.textContent = 'Không có chuẩn IP (bụi/nước vào tự do)';
+        else {
+          const m = /^IP(\d)(\d)$/.exec(dev.ipx);
+          const dustTxt = m ? (Number(m[1]) >= 6 ? 'kín bụi' : Number(m[1]) >= 5 ? 'bụi hạn chế' : 'bụi lọt') : (dev.ip6x ? 'kín bụi' : 'không kín bụi');
+          specIp.textContent = `${dev.ipx} · ${dev.depthM}m/${dev.ipMinutes}′ · ${dustTxt}${dev.jetRating ? ' · +' + dev.jetRating + ' tia' : ''}`;
+        }
         specBuild.textContent = dev.isFoldable
           ? `Gập ${dev.folds === 2 ? '3 (2 bản lề)' : 'đôi (1 bản lề)'} · ${FRAME_MATS[dev.frameMat].name} · ${BACK_MATS[dev.backType].name}`
           : `Nguyên khối · ${FRAME_MATS[dev.frameMat].name} · ${BACK_MATS[dev.backType].name}`;
@@ -4293,6 +4534,7 @@
         if (state.isExploded) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/40'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span> Đã cháy / hỏng SoC'; }
         else if (state.isDeadBattery) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-400"></span> Sập nguồn (0% Pin)'; }
         else if (state.boardFrozen) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/20 text-red-300 border border-red-500/40'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span> Đứng game (Hỏng bo mạch)'; }
+        else if (state.screenBlackout || state.screenDead) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-900 text-slate-200 border border-slate-600'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-500"></span> Màn hình chết (OLED hỏng)'; }
         else if (state.waterIngress > 0.3) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-cyan-300 animate-ping"></span> Nước vào máy!'; }
         else if (state.overloadAccum > 20 || t >= 88) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span> Quá tải nguy hiểm'; }
         else if (t >= 70) { statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30'; statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400"></span> Nhiệt độ cao'; }
@@ -4306,10 +4548,10 @@
         const conf = state.ipConfidence ?? dev.ipConfidence;
         if (dev.ipx === 'IPX0') { ipPill.textContent = '💧 Không chuẩn IP'; ipPill.className = 'chip-pill ip bad'; }
         else {
-          ipPill.textContent = `💧 ${dev.ipx} · ${dev.depthM}m/${dev.ipMinutes}′`;
+          ipPill.textContent = `💧 ${dev.ipx} · ${dev.depthM}m/${dev.ipMinutes}′${dev.jetRating ? ' · ' + dev.jetRating : ''}`;
           ipPill.className = 'chip-pill ip ' + (conf > 0.55 ? 'good' : 'bad');
         }
-        const damagedSeal = state.cracksFront.length > 0 || state.cracksBack.length > 0 || state.drillHoles.length > 0 || state.dents.length >= 2 || state.backRemoved;
+        const damagedSeal = state.cracksFront.length > 0 || state.cracksBack.length > 0 || state.drillHoles.length > 0 || state.dents.length >= 3 || state.backRemoved || state.cameraCracked;
         if (damagedSeal && dev.ipx !== 'IPX0') { ipPill.textContent += ' ⚠️ hở'; ipPill.className = 'chip-pill ip bad'; }
         if (state.waterIngress > 0.25) { waterPill.textContent = `🌊 Nước vào ${Math.round(state.waterIngress * 100)}%`; waterPill.className = 'chip-pill danger'; }
         else if (state.corrosion > 0.3) { waterPill.textContent = `🧪 Ăn mòn ${Math.round(state.corrosion * 100)}%`; waterPill.className = 'chip-pill danger'; }
@@ -4354,9 +4596,36 @@
             }
           }
           const prev = state.hingeAngle;
-          if (state.hingeJammed) { state.hingeTarget = state.hingeAngle; state.hingeVel = 0; }
           // ---- bản lề vật lý: lò xo cam + giảm chấn + ma sát + điểm dừng 180°/0° ----
-          if (!state.hingeDrag && !state.hingeJammed) {
+          if (state.hingeJammed) {
+            // Bản lề KẸT (kẹt trục / gãy chốt): vẫn có thể cố gồng gập/mở nhưng cực kì nặng,
+            // mỗi độ gập thêm sẽ đánh sập thêm cáp màn (hư thêm). Nếu người dùng thôi ép → kẹt lại tại chỗ.
+            if (!state.hingeDrag) {
+              const diff = state.hingeTarget - state.hingeAngle;
+              if (Math.abs(diff) > 0.35) {
+                // cố gắng ép: di chuyển rất chậm + ma sát khổng lồ + gây hư hỏng tăng dần
+                state.hingeVel = clamp(state.hingeVel + Math.sign(diff) * 22 * dt, -14, 14);
+                state.hingeAngle = clamp(state.hingeAngle + state.hingeVel * dt, 0, 180);
+                state.hingeJamForce = (state.hingeJamForce || 0) + dt;
+                // mỗi ~0.18s ép: trừ thêm sức khỏe + đứt thêm cáp màn
+                if (state.hingeJamForce > 0.18) {
+                  state.hingeJamForce = 0;
+                  state.hingeHealth = Math.max(0, state.hingeHealth - 0.9);
+                  state.durability = Math.max(0, state.durability - 1.2);
+                  if (Math.random() < 0.5) addOledLine(state.activeDevice.folds === 2 ? pick([0.333, 0.667]) : 0.5, 0.5, true);
+                  if (Math.random() < 0.25) addInkBlob(state.activeDevice.folds === 2 ? pick([0.333, 0.667]) : 0.5, rand(0.3, 0.7), 5, 30);
+                  if (Math.random() < 0.2 && !state.boardFrozen) { state.backDamage += 0.35; if (state.backDamage >= 2.0) { state.boardFrozen = true; state.fps = 0; } }
+                  playHingeSnap();
+                  state.shakeOffset = { x: rand(-3, 3), y: 2 };
+                  updateDamageLog();
+                }
+              } else {
+                state.hingeVel *= 0.6;
+              }
+            } else {
+              state.hingeVel *= 0.85;
+            }
+          } else if (!state.hingeDrag) {
             const autoBoost = state.autoFold ? 2.6 : 1;   // gập liên tục nhanh hơn cho dễ xem
             const K = 52 * autoBoost;            // độ cứng lò xo cam (1/s²) — gập hết ~0.8s như tay thật
             const D = 13.2 * Math.sqrt(autoBoost);          // giảm chấn (1/s)
@@ -4376,8 +4645,6 @@
             if (Math.abs(state.hingeTarget - state.hingeAngle) < 0.08 && Math.abs(state.hingeVel) < 0.6) {
               state.hingeAngle = state.hingeTarget; state.hingeVel = 0;
             }
-          } else if (state.hingeDrag) {
-            state.hingeVel *= 0.85;
           }
           const dAngle = Math.abs(state.hingeAngle - prev);
           if (dAngle > 0.01) {
@@ -4385,9 +4652,11 @@
             const peak = dev.hingePeak || 90;
             // Mô hình mòn thực: chạy rà (break-in) 50 lần đầu gần như chưa mòn,
             // sau đó mòn tăng dần theo số chu kỳ (đường cong mũ nhẹ) — giống thử nghiệm 200k-400k của hãng
-            if (state.hingeCycles > 50) {
+            if (state.hingeCycles > 80) {
               const c = state.hingeCycles / peak;
-              const wear = (dAngle / 180) * (0.04 + 0.55 * Math.pow(c, 1.7));
+              // đường cong mòn 'bathtub' thực tế: đầu đời (hàng trăm lần đầu) gần như không mòn,
+              // cuối đời rơi nhanh — giống thử nghiệm 200k–400k lần của hãng nhưng nén lại cho game
+              const wear = (dAngle / 180) * (0.012 + 0.10 * Math.pow(c, 2.0));
               state.hingeHealth = Math.max(0, state.hingeHealth - wear);
               if (state.hingeHealth < 70 && state.hingeHealth > 0) {
                 if (Math.random() < 0.02 * (1 - state.hingeHealth / 70) * 8) addOledLine(0.5, 0.5, true);
@@ -4395,6 +4664,11 @@
               if (state.hingeHealth < 30) {
                 if (Math.random() < 0.02) addInkBlob(0.5, rand(0.3, 0.7), 5, 26);
               }
+            }
+            // stress events (không phải mòn thường): mở/gập quá nhanh, kẹt cơ, bẻ lệch → rủi ro gãy chốt
+            if (state.hingeHealth < 12 && Math.random() < 0.0004) {
+              state.hingeJammed = true; state.durability = Math.max(0, state.durability - 10);
+              playHingeSnap(); toast('💀 Bản lề gãy chốt! Kẹt hẳn — cố gồng sẽ đứt cáp màn');
             }
             if (Math.random() < 0.014) playHingeCreak();
           }
