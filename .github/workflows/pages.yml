@@ -39,12 +39,12 @@ jobs:
           echo "GET pages after -> $code" >> report.txt
           cat get2.json >> report.txt; echo >> report.txt
           cat report.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B diag-pages
-          git add -f report.txt
-          git commit -m "ci: pages diagnostic report" || true
-          git push -f origin diag-pages || true
+          echo "POST result:"; cat post.json 2>/dev/null || true; echo
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-report
+          path: report.txt
 
   deploy:
     needs: enable-pages
