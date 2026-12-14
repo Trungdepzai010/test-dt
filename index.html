@@ -110,16 +110,18 @@
       position: absolute; width: 18px; height: 18px; border-radius: 50%; left: 2px;
       background: #94a3b8; transition: all .18s ease; box-shadow: 0 2px 6px rgba(0,0,0,0.5);
     }
-    .tri-switch[data-state="power"] { background: rgba(239,68,68,0.28); border-color: #f87171; }
-    .tri-switch[data-state="power"] .knob { left: 22px; background: #fecaca; }
-    .tri-switch[data-state="power"] .tri-label-power { opacity: 1; }
+    .tri-switch[data-state="off"] { background: rgba(239,68,68,0.28); border-color: #f87171; }
+    .tri-switch[data-state="off"] .knob { left: 22px; background: #fecaca; }
+    .tri-switch[data-state="off"] .tri-label-power { opacity: 1; }
     .tri-switch[data-state="eco"] { background: rgba(16,185,129,0.28); border-color: #34d399; }
-    .tri-switch[data-state="eco"] .knob { left: 13px; background: #a7f3d0; }
+    .tri-switch[data-state="eco"] .knob { left: 12px; background: #a7f3d0; }
     .tri-switch[data-state="eco"] .tri-label-eco { opacity: 1; }
     .tri-switch .tri-label { position: absolute; font-size: 8px; font-weight: 800; color: #e2e8f0; pointer-events: none; opacity: 0; transition: opacity .18s; }
     .tri-switch .tri-label-eco { left: 4px; }
     .tri-switch .tri-label-power { right: 4px; }
-    .tri-switch[data-state="balanced"] .knob { left: 13px; background: #e2e8f0; }
+    .tri-switch[data-state="on"] { background: rgba(56,189,248,0.26); border-color: #38bdf8; }
+    .tri-switch[data-state="on"] .knob { left: 2px; background: #e0f2fe; }
+    .tri-switch[data-state="on"]::after { content: 'ON'; position: absolute; right: 5px; font-size: 8px; font-weight: 800; color: #bae6fd; letter-spacing: .3px; }
     .flip-hint { font-size: 11px; color: #94a3b8; text-align: center; margin-top: 2px; }
     .exploded-strip { animation: pulseDanger 1.1s infinite; }
     .stat-bar { height: 6px; border-radius: 999px; background: #1e293b; overflow: hidden; }
@@ -313,7 +315,7 @@
           </div>
           <div>
             <span class="text-slate-400 block mb-1.5">Chế độ nguồn</span>
-            <div id="powerSwitch" class="tri-switch" data-state="power" role="switch" aria-label="Chế độ nguồn" title="Bình thường → Tiết kiệm (ECO) → Tắt nguồn">
+            <div id="powerSwitch" class="tri-switch" data-state="on" role="switch" aria-label="Chế độ nguồn" title="Bình thường → Tiết kiệm (ECO) → Tắt nguồn">
               <span class="tri-label tri-label-eco">ECO</span>
               <span class="tri-label tri-label-power">OFF</span>
               <span class="knob"></span>
@@ -1139,12 +1141,6 @@
       };
       // World-space sizes
       const MM = 1 / 1000;
-      function deviceWorldSize(dev) {
-        // physical width/height in metres estimated from real-world class
-        const h = dev.isFoldable && dev.folds === 1 ? 0.152 : dev.isFoldable && dev.folds === 2 ? 0.156 : 0.162;
-        const w = h / dev.aspect;
-        return { w, h, t: dev.thickMm * MM };
-      }
       // Cooler hardware presets
       const COOLER_TYPES = {
         fan:     { name: 'Quạt tản nhiệt', kW: 0.0,  Q: 26, emis: 0.9, radiusMm: 26 },
@@ -1170,6 +1166,7 @@
         renderSampleCount: 0,
         camRecSeconds: 0,
         cznullWeight: 2.0,
+        cpuLoad: 75,
         renderRes: 1.0,
         coolerTool: 'fan',
         coolerPower: 100,
@@ -1186,11 +1183,14 @@
         // hinge / foldable
         hingeAngle: 0,       // 0 = mở phẳng, 180 = gập kín
         hingeTarget: 0,
+        hingeVel: 0,         // vận tốc góc (°/s) — bản lề có quán tính thật
         hingeCycles: 0,      // số "lần" gập tương đương (mỗi 180° = 1 lần)
         hingeHealth: 100,
         hingeJammed: false,
         autoFold: null,      // { dir: 1|-1 } khi đang gập tự động liên tục
         hingeSnapFlash: 0,
+        hingeDrag: false,    // đang kéo trực tiếp bản lề trên màn hình
+        bootAt: -1e9, booting: false,
         // thermal nodes (lumped physics, real units)
         Tchip: 36, Tglass: 31, Tback: 30, Tframe: 29, Tboard: 34,
         socPower: 0, totalPower: 0, heatFluxShock: 0,
@@ -1301,6 +1301,8 @@
       const frontCtx = frontTex.getContext('2d');
       const backTex = document.createElement('canvas');     // mặt lưng artwork
       const backCtx = backTex.getContext('2d');
+      const coverTex = document.createElement('canvas');    // màn hình ngoài (nắp) của máy gập
+      const coverCtx = coverTex.getContext('2d');
       let backDirty = true;
       const thermalCanvas = document.createElement('canvas');
       thermalCanvas.width = 26; thermalCanvas.height = 52;
@@ -1488,17 +1490,24 @@
           screenTex.width = tw; screenTex.height = th;
           frontTex.width = tw; frontTex.height = th;
           backTex.width = tw; backTex.height = th;
+          coverTex.width = Math.round(tw / 2); coverTex.height = th;
         }
       }
       window.addEventListener('resize', resizeCanvases);
 
       function deviceWorldSize(dev) {
         if (dev.isFoldable) {
-          if (dev.folds === 2) return { w: 0.156, h: 0.219, t: dev.thickMm * MM };
-          return { w: 0.136, h: 0.156, t: dev.thickMm * MM };
+          // Kích thước thật khi MỞ PHẲNG; độ dày "thickMm" là độ dày khi GẬP.
+          // Màn gập có bán kính uốn rScreen (~1.5mm kiểu waterdrop), mỗi nửa máy dày t:
+          //   khi gập: tổng dày = 2*(t + rScreen) = thickMm  →  t = thickMm/2 - rScreen
+          const foldedT = dev.thickMm * MM;
+          const rScreen = 0.0015;
+          const t = Math.max(0.0024, foldedT / 2 - rScreen);
+          if (dev.folds === 2) return { w: 0.156, h: 0.219, t, rScreen };
+          return { w: 0.136, h: 0.156, t, rScreen };
         }
         const h = 0.162;
-        return { w: h / dev.aspect, h, t: dev.thickMm * MM };
+        return { w: h / dev.aspect, h, t: dev.thickMm * MM, rScreen: 0 };
       }
 
       // rotation helpers (radians)
@@ -1520,39 +1529,120 @@
       // Projection: true 3D perspective camera (works with any scene depth)
       function projectWorld(p) { return projectRotated(viewRotate(p)); }
 
-      // Fold transform: maps local point (unfolded) to folded position.
-      // angleDeg: 0 = flat open, 180 = fully closed (screen inside)
-      function foldTransform(x, y, z, dev, w, angleDeg) {
-        if (!dev.isFoldable || angleDeg <= 0.01) return [x, y, z];
-        const a = angleDeg * Math.PI / 180;
-        const phi = a / 2;
-        const gap = (0.5 * (state.activeDevice ? deviceWorldSize(dev).t : 0.008)) * Math.sin(phi) * 1.1;
-        if (dev.folds === 1) {
-          if (x < 0) {
-            const [xr, , zr] = rotY(x, y, z, phi);
-            return [xr - gap, y, zr];
+      // =========================================================================
+      //  FOLD KINEMATICS — màn gập uốn cong liên tục (như máy thật, không phải 2 tấm cứng)
+      //  - Toạ độ phẳng: x ngang (-w/2..w/2), y dọc, z dày; +z là mặt kính TRƯỚC.
+      //  - Mặt trung hoà uốn theo cung bán kính Rm = rScreen + t/2 quanh trục bản lề.
+      //  - hingeAngle: 0° = mở phẳng, 180° = gập kín (màn gập vào trong).
+      //  - Gập kín: tổng dày = 2*t + 2*rScreen = thickMm (đúng thông số máy).
+      // =========================================================================
+      let foldGeomCache = { key: '', geom: null };
+      function getFoldGeom(dev) {
+        const key = dev.id + '|' + state.hingeAngle.toFixed(2) + '|' + dev.thickMm;
+        if (foldGeomCache.key === key && foldGeomCache.geom) return foldGeomCache.geom;
+        const ds = deviceWorldSize(dev);
+        const w = ds.w, t = ds.t;
+        const A = dev.isFoldable ? clamp(state.hingeAngle, 0, 180) * Math.PI / 180 : 0;
+        const rScreen = dev.isFoldable ? ds.rScreen : 0;
+        const Rm = rScreen + t / 2;
+        const folded = dev.isFoldable && A > 1e-4;
+        // Bản lề: 1 (gập đôi) hoặc 2 (gập 3 kiểu Z — Mate XT)
+        // Quy ước góc tiếp tuyến θ: 0 = phẳng hướng +x; gập dương = màn (+z) vào TRONG.
+        //  - Gập đôi: nửa trái θ=0, nửa phải θ=+A  → gập kín: 2 nửa xếp chồng, màn úp vào nhau.
+        //  - Gập 3:   tấm trái θ=-A, giữa θ=0, phải θ=+A → xếp 3 lớp kiểu chữ Z.
+        let hinges = [], base = 0, turn = 0;
+        if (folded) {
+          const L = Rm * A;
+          if (dev.folds === 2) {
+            hinges = [{ x: -w / 6, len: L }, { x: w / 6, len: L }];
+            base = -A; turn = A;
+          } else {
+            hinges = [{ x: 0, len: L }];
+            base = 0; turn = A;
           }
-          const [xr, , zr] = rotY(x, y, z, -phi);
-          return [xr + gap, y, zr];
         }
-        // tri-fold: hinges at ±w/6
-        const hx = w / 6;
-        if (x < -hx) {
-          const [xr, , zr] = rotY(x + hx, y, z, phi);
-          return [xr - hx - gap, y, zr];
+        const thetaAt = (s) => {
+          if (!folded) return 0;
+          let th = base;
+          for (const hg of hinges) th += turn * clamp((s - (hg.x - hg.len / 2)) / hg.len, 0, 1);
+          return th;
+        };
+        // Mốc lấy mẫu: góc bo 2 đầu + vùng uốn bản lề (dày) + phủ đều phần còn lại
+        const rc = Math.min(Math.max(0.001, (dev.cornerRadius / 180) * (dev.isFoldable ? w / dev.folds : w)), Math.min(w, 0.156) * 0.45);
+        const xs = [];
+        const add = (v) => { xs.push(clamp(v, -w / 2, w / 2)); };
+        const CS = 8;
+        for (let i = 0; i <= CS; i++) {
+          const u = (i / CS) * Math.PI / 2;
+          add(-w / 2 + rc * (1 - Math.sin(u)));
+          add(w / 2 - rc * (1 - Math.sin(u)));
         }
-        if (x > hx) {
-          const [xr, , zr] = rotY(x - hx, y, z, phi);
-          return [xr + hx + gap, y, zr];
+        for (const hg of hinges) {
+          const n = 26;
+          for (let i = 0; i <= n; i++) add(hg.x - hg.len / 2 + hg.len * i / n);
         }
-        return [x, y, z];
+        xs.sort((a, b) => a - b);
+        const S0 = [];
+        for (const v of xs) if (!S0.length || v - S0[S0.length - 1] > 6e-5) S0.push(v);
+        if (S0[0] > -w / 2) S0.unshift(-w / 2);
+        if (S0[S0.length - 1] < w / 2) S0.push(w / 2);
+        // đảm bảo mật độ đủ dày (bước ≤ 8mm) để cung uốn mượt
+        const S = [S0[0]];
+        for (let i = 1; i < S0.length; i++) {
+          const gap = S0[i] - S0[i - 1];
+          const nSub = Math.max(1, Math.ceil(gap / 0.008));
+          for (let k = 1; k <= nSub; k++) S.push(S0[i - 1] + gap * k / nSub);
+        }
+        // Tích phân đường trung hoà (x,z) + góc tiếp tuyến
+        const pts = [{ s: S[0], x: 0, z: 0, th: thetaAt(S[0]) }];
+        for (let i = 1; i < S.length; i++) {
+          const sm = (S[i - 1] + S[i]) / 2;
+          const th = thetaAt(sm);
+          const d = S[i] - S[i - 1];
+          pts.push({ s: S[i], x: pts[i - 1].x + Math.cos(th) * d, z: pts[i - 1].z + Math.sin(th) * d, th: thetaAt(S[i]) });
+        }
+        // căn giữa: khi gập, đưa máy về giữa khung (cả x lẫn z)
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const p of pts) { minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minZ = Math.min(minZ, p.z); maxZ = Math.max(maxZ, p.z); }
+        const shiftX = folded ? -(minX + maxX) / 2 : 0;
+        const shiftZ = folded ? -(minZ + maxZ) / 2 : 0;
+        for (const p of pts) { p.x += shiftX; p.z += shiftZ; }
+        const geom = { pts, hinges, folded, Rm, w, t, rScreen, A, rc, shiftX, shiftZ };
+        foldGeomCache.key = key; foldGeomCache.geom = geom;
+        return geom;
       }
-      function localToWorld(x, y, z, dev, w, h, t) {
-        // apply plastic bend warp
+      // Nội suy đường trung hoà tại s (x phẳng): {x,z,th}
+      function foldSpine(geom, s) {
+        const P = geom.pts;
+        if (s <= P[0].s) { const p = P[0], d = s - p.s; return { x: p.x + Math.cos(p.th) * d, z: p.z + Math.sin(p.th) * d, th: p.th }; }
+        const L = P[P.length - 1];
+        if (s >= L.s) { const d = s - L.s; return { x: L.x + Math.cos(L.th) * d, z: L.z + Math.sin(L.th) * d, th: L.th }; }
+        let lo = 0, hi = P.length - 1;
+        while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (P[mid].s <= s) lo = mid; else hi = mid; }
+        const a = P[lo], b = P[hi];
+        const u = (s - a.s) / (b.s - a.s);
+        return { x: lerp(a.x, b.x, u), z: lerp(a.z, b.z, u), th: lerp(a.th, b.th, u) };
+      }
+      // Biến đổi điểm phẳng (x,y,z) → world sau uốn/gập (+ cong dẻo do bẻ)
+      function foldTransform(x, y, z, dev, w, angleDeg) {
         let zz = z;
         if (state.bendX) zz += state.bendX * Math.pow(x / (w / 2), 2);
-        if (state.bendY) zz += state.bendY * Math.pow(y / (h / 2), 2);
-        return foldTransform(x, y, zz, dev, w, state.hingeAngle);
+        if (state.bendY) zz += state.bendY * Math.pow(y / (w / 2), 2);
+        if (!dev.isFoldable || state.hingeAngle <= 0.01) return [x, y, zz];
+        const geom = getFoldGeom(dev);
+        const sp = foldSpine(geom, x);
+        const th = sp.th;
+        return [sp.x - Math.sin(th) * zz, y, sp.z + Math.cos(th) * zz];
+      }
+      function localToWorld(x, y, z, dev, w, h, t) {
+        return foldTransform(x, y, z, dev, w, state.hingeAngle);
+      }
+      // Nửa cao (|y|) của vỏ máy tại x phẳng (đã tính góc bo) — dùng dựng đường bao
+      function outlineHalfHeight(s, w, h, rc) {
+        const ax = Math.abs(s);
+        if (ax <= w / 2 - rc) return h / 2;
+        const dx = ax - (w / 2 - rc);
+        return (h / 2 - rc) + Math.sqrt(Math.max(0, rc * rc - dx * dx));
       }
 
       // Map normalized face coordinate (rx, ry) to world point
@@ -1576,28 +1666,41 @@
       // Pick the closest face point from screen coordinate (for clicking / hovering)
       function screenToFace(sx, sy) {
         const dev = state.activeDevice;
-        const ds = deviceWorldSize(dev);
-        // Try both faces, test inside polygon via projected glass corners
+        // Dò lưới trên cả 2 mặt (chính xác cả khi máy gập/cong): tìm điểm gần con trỏ nhất
+        const N = dev.isFoldable ? 28 : 16;
         let best = null;
         for (const side of ['front', 'back']) {
-          const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => faceToScreen(u, v, side));
-          if (pointInQuad(sx, sy, pts)) {
-            const depth = (pts[0].depth + pts[2].depth) / 2;
-            if (!best || depth < best.depth) best = { side, depth, pts };
+          // kiểm tra điểm có thật sự hướng ra camera không (normal z > 0)
+          const nA = facePoint(0.5, 0.5, side, 0.0), nB = facePoint(0.5, 0.5, side, 0.012);
+          const va = viewRotate(nA), vb = viewRotate(nB);
+          const nz = (vb[2] - va[2]);
+          if (nz < -1e-4 && !dev.isFoldable) continue;
+          for (let i = 0; i <= N; i++) {
+            for (let j = 0; j <= N; j++) {
+              const rx = i / N, ry = j / N;
+              const p = faceToScreen(rx, ry, side, 0);
+              const d2 = (p.x - sx) * (p.x - sx) + (p.y - sy) * (p.y - sy);
+              if (p.depth < 0.02) continue;
+              if (!best || d2 < best.d2) best = { side, rx, ry, d2, depth: p.depth };
+            }
           }
         }
         if (!best) return null;
-        // Inverse bilinear approximation (affine) to get rx, ry
-        const [p00, p10, p11, p01] = best.pts;
-        const dxX = p10.x - p00.x, dxY = p10.y - p00.y;
-        const dyX = p01.x - p00.x, dyY = p01.y - p00.y;
-        const det = dxX * dyY - dxY * dyX;
-        if (Math.abs(det) < 1e-6) return null;
-        const vx = sx - p00.x, vy = sy - p00.y;
-        let rx = (vx * dyY - vy * dyX) / det;
-        let ry = (dxX * vy - dxY * vx) / det;
-        rx = clamp(rx, 0, 1); ry = clamp(ry, 0, 1);
-        return { side: best.side, rx, ry };
+        // kiểm tra có nằm trên thân máy không (bán kính lưới ~ cell size, quy đổi theo pixel/m)
+        const cell = Math.hypot(layout.f / layout.dist, 0) * (Math.min(deviceWorldSize(dev).w, 0.162) / N);
+        if (best.d2 > Math.pow(Math.max(10, cell * 1.25), 2)) return null;
+        // tinh chỉnh 2 bước quanh điểm tốt nhất
+        let step = 1 / N;
+        for (let k = 0; k < 3; k++) {
+          step *= 0.5;
+          for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+            const rx = clamp(best.rx + a * step, 0, 1), ry = clamp(best.ry + b * step, 0, 1);
+            const p = faceToScreen(rx, ry, best.side, 0);
+            const d2 = (p.x - sx) * (p.x - sx) + (p.y - sy) * (p.y - sy);
+            if (d2 < best.d2) { best.rx = rx; best.ry = ry; best.d2 = d2; }
+          }
+        }
+        return { side: best.side, rx: best.rx, ry: best.ry };
       }
       function pointInQuad(x, y, q) {
         let sign = 0;
@@ -1614,62 +1717,6 @@
       // =========================================================================
       //  7. 3D PHONE MESH BUILD + RENDER
       // =========================================================================
-      function roundedSectionOutline(x0, x1, h, rL, rR, seg = 6) {
-        // clockwise in XY (x right, y up), starting from top edge
-        const pts = [];
-        const yT = h / 2, yB = -h / 2;
-        const addArc = (cx, cy, r, a0, a1) => {
-          for (let i = 0; i <= seg; i++) {
-            const a = a0 + (a1 - a0) * (i / seg);
-            pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-          }
-        };
-        // top edge: from left-top arc end to right-top arc start
-        pts.push([x0 + rL, yT]);
-        pts.push([x1 - rR, yT]);
-        if (rR > 0.0005) addArc(x1 - rR, yT - rR, rR, Math.PI / 2, 0);
-        else pts.push([x1, yT]);
-        if (rR > 0.0005) addArc(x1 - rR, yB + rR, rR, 0, -Math.PI / 2);
-        else pts.push([x1, yB]);
-        pts.push([x0 + rL, yB]);
-        if (rL > 0.0005) addArc(x0 + rL, yB + rL, rL, -Math.PI / 2, -Math.PI);
-        else pts.push([x0, yB]);
-        if (rL > 0.0005) addArc(x0 + rL, yT - rL, rL, Math.PI, Math.PI / 2);
-        else pts.push([x0, yT]);
-        return pts;
-      }
-
-      function getSections(dev, w) {
-        const rRatio = dev.cornerRadius / 180;
-        const folded = dev.isFoldable;
-        if (!folded) {
-          const r = rRatio * w;
-          return [{ x0: -w / 2, x1: w / 2, rL: r, rR: r, u0: 0, u1: 1 }];
-        }
-        const n = dev.folds;
-        const sw = w / n;
-        const r = rRatio * sw;
-        const out = [];
-        for (let i = 0; i < n; i++) {
-          const x0 = -w / 2 + i * sw, x1 = x0 + sw;
-          out.push({ x0, x1, rL: i === 0 ? r : 0.0008, rR: i === n - 1 ? r : 0.0008, u0: i / n, u1: (i + 1) / n });
-        }
-        return out;
-      }
-
-      function polygonNormal(pts) {
-        // Newell's method, pts are rotated 3D points
-        let nx = 0, ny = 0, nz = 0;
-        for (let i = 0; i < pts.length; i++) {
-          const a = pts[i], b = pts[(i + 1) % pts.length];
-          nx += (a[1] - b[1]) * (a[2] + b[2]);
-          ny += (a[2] - b[2]) * (a[0] + b[0]);
-          nz += (a[0] - b[0]) * (a[1] + b[1]);
-        }
-        const l = Math.hypot(nx, ny, nz) || 1;
-        return [nx / l, ny / l, nz / l];
-      }
-
       const LIGHT = (() => { const v = [-0.35, 0.62, 0.7]; const l = Math.hypot(...v); return v.map(x => x / l); })();
 
       function mapTextureToQuad(ctx, tex, P00, P10, P01, u0, v0, u1, v1) {
@@ -1686,170 +1733,179 @@
         ctx.restore();
       }
 
+      // Dựng danh sách quad (mặt trước/sau thành dải + thành bên) cho máy 3D, kể cả khi gập/uốn
+      function buildPhoneQuads(dev) {
+        const ds = deviceWorldSize(dev);
+        const { w, h, t } = ds;
+        const geom = getFoldGeom(dev);
+        const bezel = Math.min(w, h) * 0.042;
+        const rc = geom.rc;
+        const zF = t / 2 + 0.0004, zB = -t / 2 - 0.0004;
+        const angle = state.hingeAngle;
+        const PW = (x, y, z) => viewRotate(foldTransform(x, y, z, dev, w, angle));
+        const PVec = (x, nx, ny, nz) => {
+          let th = 0;
+          if (dev.isFoldable && angle > 0.01) th = foldSpine(geom, x).th;
+          const c = Math.cos(th), sn = Math.sin(th);
+          return viewRotate([nx * c - nz * sn, ny, nx * sn + nz * c]);
+        };
+        const hh = (x) => outlineHalfHeight(x, w, h, rc);
+        const quads = [];
+        const P2 = geom.pts;
+
+        // ---- Dải mặt trước / mặt sau ----
+        const addFaceStrips = (zSide, kind) => {
+          for (let i = 0; i < P2.length - 1; i++) {
+            const x0 = P2[i].s, x1 = P2[i + 1].s;
+            if (x1 - x0 < 1e-6) continue;
+            const xm = (x0 + x1) / 2;
+            const nV = PVec(xm, 0, 0, kind === 'front' ? 1 : -1);
+            // đường bao có góc bo của riêng dải này (trong toạ độ phẳng)
+            const SUB = 4;
+            // nới mép dải để không lộ đường ghép do khử răng cưa của clip (≈1px màn hình)
+            const OV = 0.0022;
+            const xe0 = Math.max(-w / 2, x0 - OV), xe1 = Math.min(w / 2, x1 + OV);
+            const topS = [], botS = [];
+            for (let k = 0; k <= SUB; k++) {
+              const xx = xe0 + (xe1 - xe0) * k / SUB;
+              topS.push([xx, hh(xx)]);
+              botS.unshift([xx, -hh(xx)]);
+            }
+            const poly = topS.concat(botS);
+            const a = PW(xe0, hh(xe0), zSide), b = PW(xe1, hh(xe1), zSide);
+            const c = PW(xe1, -hh(xe1), zSide), d = PW(xe0, -hh(xe0), zSide);
+            const depth = (a[2] + b[2] + c[2] + d[2]) / 4;
+            quads.push({ kind, x0: xe0, x1: xe1, zSide, nV, depth, a, b, c, d,
+              polyW: poly.map(([xx, yy]) => viewRotate(foldTransform(xx, yy, zSide, dev, w, angle))) });
+          }
+        };
+        addFaceStrips(zF, 'front');
+        const hasCover = dev.isFoldable && dev.folds === 1;
+        addFaceStrips(zB, 'back');
+        if (hasCover) {
+          // nửa trái (x < 0) mặt lưng = màn hình ngoài (cover display)
+          for (const q of quads) {
+            if (q.kind === 'back' && (q.x0 + q.x1) / 2 < 0) q.kind = 'cover';
+          }
+        }
+
+        // ---- Thành bên: dải mảnh dọc theo đường bao ----
+        const topPts = P2.map(p => [p.s, hh(p.s)]);
+        const botPts = P2.slice().reverse().map(p => [p.s, -hh(p.s)]);
+        const loop = topPts.concat(botPts);
+        for (let i = 0; i < loop.length; i++) {
+          const [ax, ay] = loop[i], [bx, by] = loop[(i + 1) % loop.length];
+          if (Math.hypot(bx - ax, by - ay) < 6e-5) continue;
+          const A = PW(ax, ay, t / 2), B = PW(bx, by, t / 2), C = PW(bx, by, -t / 2), D = PW(ax, ay, -t / 2);
+          const dx = bx - ax, dy = by - ay;
+          const nl = Math.hypot(dx, dy) || 1;
+          const nV = PVec((ax + bx) / 2, -dy / nl, dx / nl, 0);
+          const depth = (A[2] + B[2] + C[2] + D[2]) / 4;
+          quads.push({ kind: 'side', pts: [A, B, C, D], nV, depth });
+        }
+        quads.sort((q1, q2) => q1.depth - q2.depth);
+        return { quads, w, h, t, rc, bezel, geom };
+      }
+
       function draw3DPhone() {
         const dev = state.activeDevice;
         const ds = deviceWorldSize(dev);
         const { w, h, t } = ds;
         const ctx = pCtx;
-        const W = layout.W, H = layout.H;
-        ctx.clearRect(0, 0, W, H);
-
-        const sections = getSections(dev, w);
-        const bezel = Math.min(w, h) * 0.042;
-        const rBezel = dev.cornerRadius / 180 * (dev.isFoldable ? w / dev.folds : w);
-        const polys = [];
-
-        for (const sec of sections) {
-          const outline = roundedSectionOutline(sec.x0, sec.x1, h, sec.rL, sec.rR);
-          const toWorld = (p2, z) => localToWorld(p2[0], p2[1], z, dev, w, h, t);
-          const frontPts = outline.map(p => viewRotate(toWorld(p, t / 2)));
-          const backPts = outline.map(p => viewRotate(toWorld(p, -t / 2)));
-          // outward normals via local offset (robust under fold / bend / tri-fold)
-          const outAt = (rx, ry, side, off) => {
-            const a = facePoint(rx, ry, side, 0), b = facePoint(rx, ry, side, off);
-            const va = viewRotate(a), vb = viewRotate(b);
-            const nx = vb[0] - va[0], ny = vb[1] - va[1], nz = vb[2] - va[2];
-            const l = Math.hypot(nx, ny, nz) || 1;
-            return [nx / l, ny / l, nz / l];
-          };
-          const rxc = dev.foldType === 1 ? (Math.abs(sec.x0 + sec.x1) < 0.02 ? 0.5 : (sec.x0 < 0 ? 0.25 : 0.75)) : 0.5;
-          const frontN = outAt(rxc, 0.5, 'front', 0.01);
-          const backN = outAt(rxc, 0.5, 'back', 0.01);
-          // Glass quad corners (screen/back glass area)
-          const gx0 = sec.x0 + (sec.x0 <= -w / 2 + 1e-6 ? bezel : 0);
-          const gx1 = sec.x1 - (sec.x1 >= w / 2 - 1e-6 ? bezel : 0);
-          const gy0 = -h / 2 + bezel, gy1 = h / 2 - bezel;
-          const zf = t / 2 + 0.0004, zb = -t / 2 - 0.0004;
-          const fTL = viewRotate(localToWorld(gx0, gy1, zf, dev, w, h, t));
-          const fTR = viewRotate(localToWorld(gx1, gy1, zf, dev, w, h, t));
-          const fBL = viewRotate(localToWorld(gx0, gy0, zf, dev, w, h, t));
-          const fBR = viewRotate(localToWorld(gx1, gy0, zf, dev, w, h, t));
-          const bTL = viewRotate(localToWorld(gx0, gy1, zb, dev, w, h, t));
-          const bTR = viewRotate(localToWorld(gx1, gy1, zb, dev, w, h, t));
-          const bBL = viewRotate(localToWorld(gx0, gy0, zb, dev, w, h, t));
-          const bBR = viewRotate(localToWorld(gx1, gy0, zb, dev, w, h, t));
-          const depthOf = (arr) => arr.reduce((s, p) => s + p[2], 0) / arr.length;
-
-          polys.push({
-            kind: 'front', pts: frontPts, normal: frontN, depth: depthOf(frontPts),
-            tex: 'front', sec, quad: [fTL, fTR, fBL, fBR]
-          });
-          polys.push({
-            kind: 'back', pts: backPts, normal: backN, depth: depthOf(backPts),
-            tex: 'back', sec, quad: [bTL, bTR, bBL, bBR]
-          });
-          for (let i = 0; i < outline.length; i++) {
-            const a = outline[i], b = outline[(i + 1) % outline.length];
-            const quad = [
-              viewRotate(toWorld(a, t / 2)), viewRotate(toWorld(b, t / 2)),
-              viewRotate(toWorld(b, -t / 2)), viewRotate(toWorld(a, -t / 2))
-            ];
-            // outward normal: from section center (0,0,0 local) toward the edge midpoint
-            const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-            const ml = Math.hypot(mx, my) || 1;
-            const nWorld = viewRotate(toWorld([mx / ml * 0.01, my / ml * 0.01, 0], 0)) ;
-            const n0 = viewRotate(toWorld([0, 0, 0], 0));
-            let snx = nWorld[0] - n0[0], sny = nWorld[1] - n0[1], snz = nWorld[2] - n0[2];
-            const sl = Math.hypot(snx, sny, snz) || 1;
-            polys.push({ kind: 'side', pts: quad, normal: [snx / sl, sny / sl, snz / sl], depth: depthOf(quad) });
-          }
-        }
-        // sort far → near
-        polys.sort((a, b) => a.depth - b.depth);
-
+        const Q = buildPhoneQuads(dev);
+        const bezel = Q.bezel;
+        const gw = w - 2 * bezel;
         const frameRgb = hexRgb(dev.frameColor);
         const lightSpec = LIGHT;
-        const hoverFacePoint = state.hoverBackPos ? faceToScreen(state.hoverBackPos.rx, state.hoverBackPos.ry, 'back', 0.001) : null;
+        const bodyDark = state.isExploded ? '#161212' : rgb(mix(frameRgb, [6, 10, 18], 0.78));
 
-        for (const poly of polys) {
-          const proj = poly.pts.map(p => projectRotated(p));
-          if (proj.length < 3) continue;
-          ctx.beginPath();
-          proj.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-          ctx.closePath();
+        const projOf = (p) => projectRotated(p);
 
-          if (poly.kind === 'side') {
-            const n = poly.normal;
+        for (const q of Q.quads) {
+          const nz = q.nV[2];
+          if (q.kind === 'side') {
+            if (nz <= 0.015) continue;
+            const pr = q.pts.map(projOf);
+            const n = q.nV;
             const diff = Math.max(0, n[0] * lightSpec[0] + n[1] * lightSpec[1] + n[2] * lightSpec[2]);
-            const fres = Math.pow(1 - Math.abs(n[2]), 2.2);
-            let base = mix([frameRgb[0] * 0.28, frameRgb[1] * 0.28, frameRgb[2] * 0.28], frameRgb, 0.35 + diff * 0.7);
-            base = mix(base, [255, 255, 255], fres * 0.32);
-            // inner shadow near faces
-            ctx.fillStyle = rgb(base);
+            const fres = Math.pow(1 - Math.abs(n[2]), 2.0);
+            let base = mix([frameRgb[0] * 0.30, frameRgb[1] * 0.30, frameRgb[2] * 0.30], frameRgb, 0.32 + diff * 0.68);
+            base = mix(base, [255, 255, 255], fres * 0.30);
+            ctx.beginPath();
+            pr.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+            ctx.closePath();
+            ctx.fillStyle = state.isExploded ? '#1a1414' : rgb(base);
             ctx.fill();
-            // edge highlight
-            ctx.strokeStyle = rgb(mix(base, [255, 255, 255], 0.35), 0.4 * fres + 0.15);
+            ctx.strokeStyle = rgb(base, 0.85);
             ctx.lineWidth = 0.8;
             ctx.stroke();
-            // antenna lines on side (2 per long edge)
-            if (Math.abs(n[0]) > 0.5 && poly.pts.length === 4) {
-              // skip subtle detail to keep perf
-            }
-          } else {
-            const facing = poly.normal[2] > 0.015;
-            // body fill (bezel / frame edge visible)
-            const bodyCol = state.isExploded ? [24, 20, 20] : (state.powerMode === 'off' || state.screenOff ? [12, 16, 24] : [9, 13, 22]);
-            ctx.fillStyle = state.isExploded ? '#161212' : rgb(mix(frameRgb, [6, 10, 18], 0.72));
-            ctx.fill();
-            ctx.strokeStyle = rgb(mix(frameRgb, [255, 255, 255], 0.25), 0.55);
-            ctx.lineWidth = 1;
-            ctx.stroke();
-
-            if (facing && poly.tex) {
-              const q = poly.quad.map(p => projectRotated(p));
-              const sec = poly.sec;
-              ctx.save();
-              ctx.beginPath();
-              q.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
-              ctx.closePath();
-              ctx.clip();
-              const tex = poly.tex === 'front' ? frontTex : backTex;
-              // front: u = (x + w/2)/w ; back: u = (w/2 - x)/w
-              if (poly.tex === 'front') {
-                const gx0 = sec.x0 + (sec.x0 <= -w / 2 + 1e-6 ? bezel : 0);
-                const gx1 = sec.x1 - (sec.x1 >= w / 2 - 1e-6 ? bezel : 0);
-                const gw = w - 2 * bezel;
-                // map texture full extents: tex spans glass area only (bezel excluded) → normalized [0..1] of glass
-                const u0 = (gx0 + gw / 2) / gw, u1 = (gx1 + gw / 2) / gw;
-                mapTextureToQuad(ctx, frontTex, q[0], q[1], q[2], clamp(u0, 0, 1), 0, clamp(u1, 0, 1), 1);
-              } else {
-                const gw = w - 2 * bezel;
-                const gx0 = sec.x0 + (sec.x0 <= -w / 2 + 1e-6 ? bezel : 0);
-                const gx1 = sec.x1 - (sec.x1 >= w / 2 - 1e-6 ? bezel : 0);
-                const u0 = (gw / 2 - gx0) / gw, u1 = (gw / 2 - gx1) / gw;
-                mapTextureToQuad(ctx, backTex, q[0], q[1], q[2], clamp(u0, 0, 1), 0, clamp(u1, 0, 1), 1);
+            continue;
+          }
+          // mặt trước / sau / màn hình ngoài
+          if (nz <= 0.015) continue;
+          const qa = projOf(q.a), qb = projOf(q.b), qc = projOf(q.c), qd = projOf(q.d);
+          // clip theo đường bao có góc bo của dải (toạ độ màn hình)
+          ctx.save();
+          ctx.beginPath();
+          const oc = q.polyW.map(projOf);
+          oc.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+          ctx.closePath();
+          ctx.clip();
+          // nền (viền/khung)
+          ctx.fillStyle = bodyDark;
+          ctx.fillRect(0, 0, layout.W, layout.H);
+          // vùng kính (texture)
+          const gx0 = clamp(q.x0, -gw / 2, gw / 2), gx1 = clamp(q.x1, -gw / 2, gw / 2);
+          if (gx1 - gx0 > 1e-5) {
+            const yT = h / 2, yB = -h / 2;
+            const zSide = q.zSide;
+            if (q.kind === 'front') {
+              const p00 = projOf(viewRotate(foldTransform(gx0, yT, zSide, dev, w, state.hingeAngle)));
+              const p10 = projOf(viewRotate(foldTransform(gx1, yT, zSide, dev, w, state.hingeAngle)));
+              const p01 = projOf(viewRotate(foldTransform(gx0, yB, zSide, dev, w, state.hingeAngle)));
+              const u0 = (gx0 + gw / 2) / gw, u1 = (gx1 + gw / 2) / gw;
+              mapTextureToQuad(ctx, frontTex, p00, p10, p01, clamp(u0, 0, 1), 0, clamp(u1, 0, 1), 1);
+            } else if (q.kind === 'cover') {
+              // vùng cover: x từ -gw/2..0 → chiếm nửa "trái" theo trục x; ảnh coverTex trải hết nửa đó
+              const cw = gw / 2;
+              const cx0 = clamp(gx0, -gw / 2, -gw / 2 + cw), cx1 = clamp(gx1, -gw / 2, -gw / 2 + cw);
+              if (cx1 - cx0 > 1e-5) {
+                // nhìn từ mặt lưng: trục x giảm = phía phải người xem → lật u theo chiều x
+                const uAt = (x) => clamp(1 - (x + gw / 2) / cw, 0, 1);
+                // P00 phải tương ứng u nhỏ (u tại cx1), P10 tương ứng u lớn (u tại cx0)
+                const p00 = projOf(viewRotate(foldTransform(cx1, yT, zSide, dev, w, state.hingeAngle)));
+                const p10 = projOf(viewRotate(foldTransform(cx0, yT, zSide, dev, w, state.hingeAngle)));
+                const p01 = projOf(viewRotate(foldTransform(cx1, yB, zSide, dev, w, state.hingeAngle)));
+                mapTextureToQuad(ctx, coverTex, p00, p10, p01, uAt(cx1), 0, uAt(cx0), 1);
               }
-              // glass reflection sheen
-              const grd = ctx.createLinearGradient(q[0].x, q[0].y, q[3].x, q[3].y);
-              grd.addColorStop(0, 'rgba(255,255,255,0.10)');
-              grd.addColorStop(0.35, 'rgba(255,255,255,0.02)');
-              grd.addColorStop(0.65, 'rgba(255,255,255,0.0)');
-              grd.addColorStop(1, 'rgba(255,255,255,0.06)');
-              ctx.fillStyle = grd; ctx.fillRect(0, 0, W, H);
-              ctx.restore();
             } else {
-              // back-facing edge color fill for front face (edge of glass not visible) — dark
+              // mặt sau nhìn từ phía sau: u tăng theo chiều x giảm
+              // máy gập: nửa lưng (x∈[0,gw/2]) chiếm trọn artwork, nên nhân đôi u
+              const uScale = (dev.isFoldable && dev.folds === 1) ? 2 : 1;
+              const ua = clamp((gw / 2 - gx1) / gw * uScale, 0, 1), ub = clamp((gw / 2 - gx0) / gw * uScale, 0, 1);
+              const p00 = projOf(viewRotate(foldTransform(gx1, yT, zSide, dev, w, state.hingeAngle)));
+              const p10 = projOf(viewRotate(foldTransform(gx0, yT, zSide, dev, w, state.hingeAngle)));
+              const p01 = projOf(viewRotate(foldTransform(gx1, yB, zSide, dev, w, state.hingeAngle)));
+              mapTextureToQuad(ctx, backTex, p00, p10, p01, clamp(ua, 0, 1), 0, clamp(ub, 0, 1), 1);
             }
           }
+          ctx.restore();
         }
 
-        // Side hardware details (USB-C, loa, nút nguồn, volume) — projected in 3D
+        // Chi tiết phần cứng cạnh máy (USB-C, loa, nút, SIM)
         drawSideDetails(ctx, dev, w, h, t);
 
-        // Coolers (only meaningful on back)
+        // Tản nhiệt gắn trên lưng
         if (!state.isExploded) {
-          for (const c of state.placedCoolers) {
-            drawCooler3D(ctx, c.rx, c.ry, c.type, 1);
-          }
+          for (const c of state.placedCoolers) drawCooler3D(ctx, c.rx, c.ry, c.type, 1);
           if (state.interactMode === 'cool' && state.hoverBackPos && state.placedCoolers.length < 6) {
             drawCooler3D(ctx, state.hoverBackPos.rx, state.hoverBackPos.ry, state.coolerTool, 0.42);
           }
         }
 
-        // Thermal map pins (drawn in screen space)
+        // Ghim nhiệt
         if (state.thermalMap && !state.isExploded) {
-          const dev2 = dev;
-          const chip = faceToScreen(dev2.chipPos.x, dev2.chipPos.y, 'back', 0.004);
+          const chip = faceToScreen(dev.chipPos.x, dev.chipPos.y, 'back', 0.004);
           drawTempPin(ctx, chip.x, chip.y - 22, 'Chip', state.Tchip);
           const bat = faceToScreen(0.5, 0.72, 'back', 0.004);
           drawTempPin(ctx, bat.x, bat.y + 18, 'Pin', state.Tboard);
@@ -1861,8 +1917,6 @@
             drawTempPin(ctx, hp.x, hp.y - 16, 'Tại đây', t2);
           }
         }
-
-        // Drop / impact animation handled separately (see stepDropAnim / renderDropShadow)
       }
 
       function drawSideDetails(ctx, dev, w, h, t) {
@@ -2049,6 +2103,69 @@
         ctx.restore();
       }
 
+      // Màn hình ngoài (cover display) của máy gập — nửa không có cụm camera
+      function drawCoverArtwork(now) {
+        const dev = state.activeDevice;
+        if (!dev.isFoldable || dev.folds !== 1) return;
+        const W = coverTex.width, H = coverTex.height;
+        const ctx = coverCtx;
+        const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen;
+        ctx.clearRect(0, 0, W, H);
+        if (off) {
+          ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, W, H);
+          if (state.waterIngress > 0.3) { ctx.fillStyle = 'rgba(56,189,248,0.18)'; ctx.fillRect(0, 0, W, H); }
+          return;
+        }
+        // nền gradient wallpaper
+        const g = ctx.createLinearGradient(0, 0, W, H);
+        g.addColorStop(0, '#0b1b3a'); g.addColorStop(0.5, '#1e2a5a'); g.addColorStop(1, '#3b1d5e');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // giờ lớn + ngày
+        ctx.fillStyle = 'rgba(226,232,240,0.92)'; ctx.textAlign = 'center';
+        ctx.font = `700 ${Math.round(W * 0.30)}px Inter, sans-serif`;
+        const now2 = new Date();
+        ctx.fillText(`${String(now2.getHours()).padStart(2, '0')}:${String(now2.getMinutes()).padStart(2, '0')}`, W / 2, H * 0.26);
+        ctx.font = `600 ${Math.round(W * 0.075)}px Inter, sans-serif`;
+        ctx.fillStyle = 'rgba(203,213,225,0.8)';
+        ctx.fillText('Thứ ' + (['CN', '2', '3', '4', '5', '6', '7'][now2.getDay()]), W / 2, H * 0.33);
+        // thông báo
+        const cards = [
+          { t: '💬 Tin nhắn', s: '3 tin nhắn mới' },
+          { t: '🔋 Pin', s: `${Math.round(state.battery)}% · ${state.Tchip.toFixed(0)}°C` }
+        ];
+        cards.forEach((c, i) => {
+          const y = H * 0.40 + i * H * 0.085;
+          roundedPath(ctx, W * 0.08, y, W * 0.84, H * 0.065, W * 0.05);
+          ctx.fillStyle = 'rgba(15,23,42,0.55)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'left'; ctx.font = `600 ${Math.round(W * 0.062)}px Inter, sans-serif`;
+          ctx.fillText(c.t, W * 0.13, y + H * 0.028);
+          ctx.fillStyle = 'rgba(148,163,184,0.9)'; ctx.font = `500 ${Math.round(W * 0.05)}px Inter, sans-serif`;
+          ctx.fillText(c.s, W * 0.13, y + H * 0.050);
+        });
+        // icon hàng dưới
+        const icons = ['📞', '💬', '🌐', '📷', '⚙️'];
+        icons.forEach((ic, i) => {
+          const cx = W * (0.16 + i * 0.17), cy = H * 0.76;
+          ctx.beginPath(); ctx.arc(cx, cy, W * 0.06, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(15,23,42,0.6)'; ctx.fill();
+          ctx.font = `${Math.round(W * 0.07)}px Inter, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#cbd5e1';
+          ctx.fillText(ic, cx, cy + W * 0.025);
+        });
+        ctx.fillStyle = 'rgba(226,232,240,0.75)'; ctx.font = `600 ${Math.round(W * 0.055)}px Inter, sans-serif`; ctx.textAlign = 'center';
+        ctx.fillText('Màn hình ngoài (nắp)', W / 2, H * 0.90);
+        // lỗ camera punch
+        ctx.beginPath(); ctx.arc(W / 2, W * 0.11, W * 0.035, 0, Math.PI * 2); ctx.fillStyle = '#020617'; ctx.fill();
+        // lớp kính phản sáng
+        const gl = ctx.createLinearGradient(0, 0, W, H);
+        gl.addColorStop(0, 'rgba(255,255,255,0.10)'); gl.addColorStop(0.4, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(255,255,255,0.05)');
+        ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H);
+        if (state.cracksFront.length > 0) {
+          ctx.strokeStyle = 'rgba(226,232,240,0.6)'; ctx.lineWidth = 1.2;
+          state.cracksFront.slice(0, 2).forEach(pts => { ctx.beginPath(); pts.forEach((pt, i) => i === 0 ? ctx.moveTo(W * pt.x, H * pt.y) : ctx.lineTo(W * pt.x, H * pt.y)); ctx.stroke(); });
+        }
+      }
+
       function drawBackArtwork() {
         const dev = state.activeDevice;
         const W = backTex.width, H = backTex.height;
@@ -2104,13 +2221,21 @@
 
         // Brand pattern flourishes
         if (dev.id === 'redmagic11') {
-          // angular gaming lines
-          ctx.strokeStyle = rgb(bAcc, 0.75); ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(W * 0.22, H * 0.12); ctx.lineTo(W * 0.42, H * 0.46); ctx.lineTo(W * 0.42, H - 40); ctx.stroke();
-          ctx.strokeStyle = 'rgba(56,189,248,0.4)'; ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(W * 0.78, H * 0.15); ctx.lineTo(W * 0.78, H * 0.8); ctx.stroke();
-          // light strips
-          ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(W * 0.56, 24, 3, H * 0.42);
+          // họa tiết góc cạnh kiểu gaming (dải chéo mờ dần + vân nano)
+          ctx.save();
+          const rg = ctx.createLinearGradient(W * 0.2, H * 0.12, W * 0.5, H * 0.9);
+          rg.addColorStop(0, rgb(bAcc, 0.10)); rg.addColorStop(0.5, rgb(bAcc, 0.42)); rg.addColorStop(1, rgb(bAcc, 0.06));
+          ctx.strokeStyle = rg; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(W * 0.24, H * 0.12); ctx.lineTo(W * 0.44, H * 0.44); ctx.lineTo(W * 0.44, H * 0.88); ctx.stroke();
+          const rg2 = ctx.createLinearGradient(0, H * 0.15, 0, H * 0.85);
+          rg2.addColorStop(0, 'rgba(56,189,248,0)'); rg2.addColorStop(0.35, 'rgba(56,189,248,0.28)'); rg2.addColorStop(1, 'rgba(56,189,248,0)');
+          ctx.strokeStyle = rg2; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(W * 0.78, H * 0.15); ctx.lineTo(W * 0.78, H * 0.85); ctx.stroke();
+          // dải sáng mỏng + lưới vân chéo
+          ctx.fillStyle = 'rgba(255,255,255,0.05)'; ctx.fillRect(W * 0.58, 24, 2, H * 0.4);
+          ctx.strokeStyle = 'rgba(255,255,255,0.025)'; ctx.lineWidth = 1;
+          for (let i = -6; i < 24; i++) { ctx.beginPath(); ctx.moveTo(W * 0.5, i * 22); ctx.lineTo(W, i * 22 + W * 0.5); ctx.stroke(); }
+          ctx.restore();
         } else if (dev.id === 'rog9pro' || dev.id === 'rog8') {
           ctx.strokeStyle = rgb(bAcc, 0.85); ctx.lineWidth = 5;
           ctx.beginPath(); ctx.moveTo(W - 46, H * 0.08); ctx.lineTo(W * 0.55, H * 0.42); ctx.stroke();
@@ -2286,6 +2411,34 @@
         const ctx = screenCtx;
         ctx.clearRect(0, 0, W, H);
 
+        // 0. Boot animation khi vừa bật nguồn
+        const bootElapsed = now - state.bootAt;
+        if (state.booting && bootElapsed < 2200 && !state.screenOff && !state.isExploded && !state.isDeadBattery && state.powerMode !== 'off') {
+          const W2 = screenTex.width, H2 = screenTex.height;
+          ctx.fillStyle = '#02040a'; ctx.fillRect(0, 0, W2, H2);
+          // logo + vòng sáng
+          const fade = clamp(bootElapsed / 300, 0, 1);
+          const c2 = ctx.createRadialGradient(W2 / 2, H2 * 0.46, 4, W2 / 2, H2 * 0.46, W2 * 0.55);
+          c2.addColorStop(0, `rgba(56,189,248,${0.30 * fade})`); c2.addColorStop(1, 'rgba(2,4,10,0)');
+          ctx.fillStyle = c2; ctx.fillRect(0, 0, W2, H2);
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center';
+          ctx.font = `800 ${Math.round(W2 * 0.085)}px Inter, sans-serif`;
+          const brand = dev.name.split(' ').slice(0, dev.id.startsWith('iphone') ? 2 : 1).join(' ') || dev.name;
+          ctx.fillText(brand.toUpperCase(), W2 / 2, H2 * 0.46);
+          ctx.font = `600 ${Math.round(W2 * 0.045)}px Inter, sans-serif`;
+          ctx.fillStyle = 'rgba(148,163,184,0.9)';
+          ctx.fillText('Khởi động...', W2 / 2, H2 * 0.52);
+          // thanh tiến trình
+          const pw = W2 * 0.42, px = (W2 - pw) / 2, py = H2 * 0.60;
+          roundedPath(ctx, px, py, pw, 6, 3); ctx.fillStyle = 'rgba(30,41,59,0.9)'; ctx.fill();
+          roundedPath(ctx, px, py, pw * clamp(bootElapsed / 1900, 0, 1), 6, 3); ctx.fillStyle = '#38bdf8'; ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(100,116,139,0.8)'; ctx.font = `500 ${Math.round(W2 * 0.035)}px JetBrains Mono, monospace`;
+          ctx.fillText(dev.os || 'Android', W2 / 2, H2 * 0.92);
+          // vẫn chạy hiệu ứng hư hỏng/phản sáng phía sau
+        } else {
+        if (state.booting && bootElapsed >= 2200) state.booting = false;
         // 1. Workload content
         const isFold = dev.isFoldable;
         const off = state.screenOff || state.isExploded || state.isDeadBattery || state.powerMode === 'off' || state.boardFrozen;
@@ -2551,6 +2704,7 @@
         // punch-hole reflection
         ctx.beginPath(); ctx.arc(cx0, 22, 8, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(148,163,184,0.25)'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
       }
 
       function drawBackDamageOverlay() {
@@ -2793,6 +2947,13 @@
 
       function stepThermal(dt, now) {
         const dev = state.activeDevice;
+        if (!Number.isFinite(state.cpuLoad)) state.cpuLoad = 75;
+        if (!Number.isFinite(state.Tchip)) state.Tchip = state.ambientC + 8;
+        if (!Number.isFinite(state.Tglass)) state.Tglass = state.ambientC + 5;
+        if (!Number.isFinite(state.Tback)) state.Tback = state.ambientC + 4;
+        if (!Number.isFinite(state.Tboard)) state.Tboard = state.ambientC + 6;
+        if (!Number.isFinite(state.fps)) state.fps = 60;
+        if (!Number.isFinite(state.battery)) state.battery = 100;
         const cool = computeCoolingStats();
         const tp = thermalPath();
         const loadRatio = state.cpuLoad / 100;
@@ -3336,6 +3497,7 @@
         state.fps = 60; state.battery = 100; state.throttlePct = 0; state.overloadAccum = 0;
         state.flashAlpha = 0; state.particles = []; state.shakeOffset = { x: 0, y: 0 };
         state.powerMode = 'on'; setPowerSwitchUI();
+        state.bootAt = performance.now(); state.booting = true;
         repairAllDamage();
         cpuSlider.value = state.cpuLoad; cpuSlider.disabled = false;
         cznullSlider.disabled = false; ln2BlastBtn.disabled = false;
@@ -3401,9 +3563,29 @@
         const p = getCanvasPoint(e);
         dragState = { x: p.x, y: p.y, t: performance.now(), moved: 0, lastX: p.x, lastY: p.y };
         state.view.dragging = true; state.view.velYaw = 0; state.view.velPitch = 0;
+        // Kéo trực tiếp nếp gấp của máy gập: chạm gần đường nếp → kéo để gập/mở
+        const dev = state.activeDevice;
+        if (dev.isFoldable && !state.hingeJammed) {
+          const f = screenToFace(p.x, p.y);
+          const fx = dev.folds === 2 ? [0.333, 0.667] : [0.5];
+          const nearCrease = f && fx.some(cx => Math.abs(f.rx - cx) < 0.14);
+          if (nearCrease && state.hingeAngle > 2 && state.hingeAngle < 178 || nearCrease) {
+            dragState.hinge = true; dragState.hingeStart = state.hingeAngle; dragState.hingeX = p.x; dragState.hingeY = p.y;
+            state.hingeDrag = true; state.hingeVel = 0;
+            state.view.dragging = false;
+          }
+        }
       });
       phoneCanvas.addEventListener('pointermove', (e) => {
         const p = getCanvasPoint(e);
+        if (dragState && dragState.hinge) {
+          dragState.moved += Math.abs(p.x - dragState.lastX) + Math.abs(p.y - dragState.lastY);
+          dragState.lastX = p.x; dragState.lastY = p.y;
+          // kéo ngang: kéo sang trái = gập vào, sang phải = mở ra (theo cảm giác tay)
+          const ang = clamp(dragState.hingeStart + (dragState.hingeX - p.x) * 0.55 + (p.y - dragState.hingeY) * -0.18, 0, 180);
+          state.hingeAngle = ang; state.hingeTarget = ang;
+          return;
+        }
         if (dragState) {
           const dx = p.x - dragState.lastX, dy = p.y - dragState.lastY;
           dragState.lastX = p.x; dragState.lastY = p.y;
@@ -3433,10 +3615,17 @@
         const p = getCanvasPoint(e);
         const moved = dragState.moved;
         const dt = performance.now() - dragState.t;
+        const wasHinge = !!dragState.hinge;
         dragState = null; state.view.dragging = false;
+        if (wasHinge) {
+          state.hingeDrag = false;
+          // thả tay gần 0°/180° → hút về đúng vị trí (nam châm bản lề)
+          state.hingeTarget = state.hingeAngle < 16 ? 0 : state.hingeAngle > 164 ? 180 : state.hingeAngle;
+          return;
+        }
         if (moved < 6 && dt < 500) handleTap(p.x, p.y);
       });
-      phoneCanvas.addEventListener('pointercancel', () => { dragState = null; state.view.dragging = false; });
+      phoneCanvas.addEventListener('pointercancel', () => { dragState = null; state.view.dragging = false; state.hingeDrag = false; });
       phoneCanvas.addEventListener('mouseleave', () => { state.hoverBackPos = null; state.hoverProbe = null; });
       phoneCanvas.addEventListener('wheel', (e) => {
         e.preventDefault();
@@ -3547,7 +3736,7 @@
       foldStressBtn.addEventListener('click', () => {
         if (!state.activeDevice.isFoldable || state.hingeJammed) return;
         ensureAudio();
-        state.autoFold = { dir: state.hingeTarget > 90 ? -1 : 1, remaining: 40 };
+        state.autoFold = { dir: state.hingeTarget > 90 ? -1 : 1, remaining: 12 };
         state.hingeTarget = state.hingeTarget > 90 ? 0 : 180;
         toast('📖 Đang gập/mở liên tục... theo dõi nếp gấp!');
       });
@@ -3697,18 +3886,26 @@
       }));
 
       function setPowerSwitchUI() {
-        powerSwitch.setAttribute('data-state', state.powerMode === 'on' ? 'power' : state.powerMode === 'eco' ? 'eco' : 'balanced');
-        if (state.powerMode === 'off') { powerSwitch.setAttribute('data-state', 'power'); }
-        // visual: 'power' = red right (OFF), 'eco' = left (ECO), anything else = balanced
+        // data-state: 'on' (bình thường), 'eco' (tiết kiệm), 'off' (tắt nguồn)
+        powerSwitch.setAttribute('data-state', state.powerMode === 'on' ? 'on' : state.powerMode === 'eco' ? 'eco' : 'off');
+        powerSwitch.setAttribute('aria-checked', state.powerMode !== 'off' ? 'true' : 'false');
       }
       powerSwitch.addEventListener('click', () => {
-        // cycle: normal (sạc/nguồn bình thường) → eco (tiết kiệm) → off
+        // cycle: on (bình thường) → eco (tiết kiệm) → off (tắt nguồn)
+        const wasOff = state.powerMode === 'off';
         if (state.powerMode === 'on') { state.powerMode = 'eco'; }
         else if (state.powerMode === 'eco') { state.powerMode = 'off'; }
         else { state.powerMode = 'on'; }
+        if (wasOff && state.powerMode === 'on' && !state.isExploded && !state.isDeadBattery) {
+          state.bootAt = performance.now(); state.booting = true;
+          toast('⏻ Đang khởi động máy...');
+        }
+        if (state.powerMode === 'off') { state.booting = false; }
         setPowerSwitchUI();
         updateUIReadouts();
-        toast(state.powerMode === 'on' ? '🔌 Nguồn: Bình thường' : state.powerMode === 'eco' ? '🌿 Chế độ tiết kiệm (giảm hiệu năng, mát hơn)' : '⏻ Đã TẮT NGUỒN (máy nguội dần)');
+        if (state.powerMode !== 'on' || !wasOff) {
+          toast(state.powerMode === 'on' ? '🔌 Nguồn: Bình thường' : state.powerMode === 'eco' ? '🌿 Chế độ tiết kiệm (giảm hiệu năng, mát hơn)' : '⏻ Đã TẮT NGUỒN (máy nguội dần)');
+        }
       });
 
       ambientSlider.addEventListener('input', (e) => { state.ambientC = Number(e.target.value); ambientText.textContent = `${state.ambientC}°C`; });
@@ -3835,7 +4032,7 @@
         });
         // reset state for new device
         state.placedCoolers = [];
-        state.hingeAngle = 0; state.hingeTarget = 0; state.autoFold = null;
+        state.hingeAngle = 0; state.hingeTarget = 0; state.hingeVel = 0; state.autoFold = null;
         state.bendX = 0; state.bendY = 0;
         repairAllDamage();
         state.ipConfidence = dev.ipConfidence;
@@ -3902,9 +4099,16 @@
         // redraw artwork
         const dev = state.activeDevice;
         drawScreenArtwork(now);
+        // Mặt trước = nội dung màn hình (screenTex) + lớp khung/viền theo máy
+        if (frontTex.width !== screenTex.width || frontTex.height !== screenTex.height) {
+          frontTex.width = screenTex.width; frontTex.height = screenTex.height;
+        }
+        frontCtx.clearRect(0, 0, frontTex.width, frontTex.height);
+        frontCtx.drawImage(screenTex, 0, 0);
         if (backDirty || now - lastBackArt > 90 || dev.id === 'redmagic11') {
           drawBackArtwork();
           drawBackDamageOverlay();
+          drawCoverArtwork(now);
           lastBackArt = now; backDirty = false;
         }
         pCtx.clearRect(0, 0, layout.W, layout.H);
@@ -3961,7 +4165,7 @@
         const facing = Math.cos(state.view.yaw);
         hudFace.textContent = facing > 0.25 ? 'Mặt trước' : facing < -0.25 ? 'Mặt sau' : 'Cạnh máy';
         hudZoom.textContent = `${Math.round(state.view.zoom * 100)}%`;
-        hudHint.textContent = state.activeDevice.isFoldable ? `Bản lề ${Math.round(state.hingeAngle)}° · kéo xoay 360°` : 'Kéo xoay 360° · cuộn zoom';
+        hudHint.textContent = state.activeDevice.isFoldable ? `Bản lề ${Math.round(state.hingeAngle)}° · kéo nếp gấp để gập/mở` : 'Kéo xoay 360° · cuộn zoom';
 
         // toast (screen-space bubble)
         if (state.toast && now < state.toastUntil) {
@@ -4141,34 +4345,65 @@
           if (state.autoFold) {
             const target = state.autoFold.dir > 0 ? 180 : 0;
             state.hingeTarget = target;
-            if (Math.abs(state.hingeAngle - target) < 1.5) {
+            if (Math.abs(state.hingeAngle - target) < 2.0 && Math.abs(state.hingeVel) < 60) {
+              state.hingeAngle = target; state.hingeVel = 0;
               state.autoFold.dir *= -1;
               state.autoFold.remaining -= 0.5;
               state.hingeTarget = state.autoFold.dir > 0 ? 180 : 0;
-              if (state.autoFold.remaining <= 0) state.autoFold = null;
+              if (state.autoFold.remaining <= 0) { state.autoFold = null; state.hingeTarget = state.hingeAngle; }
             }
           }
           const prev = state.hingeAngle;
-          const speed = state.autoFold ? 320 : 240;
-          if (state.hingeJammed) state.hingeTarget = state.hingeAngle;
-          if (state.hingeAngle < state.hingeTarget) state.hingeAngle = Math.min(state.hingeTarget, state.hingeAngle + speed * dt);
-          else if (state.hingeAngle > state.hingeTarget) state.hingeAngle = Math.max(state.hingeTarget, state.hingeAngle - speed * dt);
+          if (state.hingeJammed) { state.hingeTarget = state.hingeAngle; state.hingeVel = 0; }
+          // ---- bản lề vật lý: lò xo cam + giảm chấn + ma sát + điểm dừng 180°/0° ----
+          if (!state.hingeDrag && !state.hingeJammed) {
+            const autoBoost = state.autoFold ? 2.6 : 1;   // gập liên tục nhanh hơn cho dễ xem
+            const K = 52 * autoBoost;            // độ cứng lò xo cam (1/s²) — gập hết ~0.8s như tay thật
+            const D = 13.2 * Math.sqrt(autoBoost);          // giảm chấn (1/s)
+            const w0 = 2 * Math.sqrt(K); // giảm chấn tới hạn để không rung lắc
+            const k = K, d = Math.min(D, w0 * 0.92);
+            // lực hút về đích + "detent" hút về 0°/180° khi gần đích (cảm giác snap như nam châm bản lề thật)
+            let acc = k * (state.hingeTarget - state.hingeAngle) - d * state.hingeVel;
+            const detent = state.hingeTarget > 90 ? 180 : 0;
+            const near = clamp(1 - Math.abs(state.hingeAngle - detent) / 28, 0, 1);
+            acc += near * near * (detent - state.hingeAngle) * 34;
+            // ma sát nhớt nhẹ tỷ lệ tốc độ
+            acc -= state.hingeVel * 0.9;
+            state.hingeVel += acc * dt;
+            state.hingeAngle += state.hingeVel * dt;
+            if (state.hingeAngle < 0) { state.hingeAngle = 0; if (state.hingeVel < 0) state.hingeVel *= -0.12; }
+            if (state.hingeAngle > 180) { state.hingeAngle = 180; if (state.hingeVel > 0) state.hingeVel *= -0.12; }
+            if (Math.abs(state.hingeTarget - state.hingeAngle) < 0.08 && Math.abs(state.hingeVel) < 0.6) {
+              state.hingeAngle = state.hingeTarget; state.hingeVel = 0;
+            }
+          } else if (state.hingeDrag) {
+            state.hingeVel *= 0.85;
+          }
           const dAngle = Math.abs(state.hingeAngle - prev);
           if (dAngle > 0.01) {
             state.hingeCycles += dAngle / 180;
             const peak = dev.hingePeak || 90;
-            // fatigue only accrues for cycles beyond initial break-in
-            if (state.hingeCycles > peak * 0.10) {
-              const wear = (dAngle / 180) * (0.9 + 2.6 * (state.hingeCycles / peak));
+            // Mô hình mòn thực: chạy rà (break-in) 50 lần đầu gần như chưa mòn,
+            // sau đó mòn tăng dần theo số chu kỳ (đường cong mũ nhẹ) — giống thử nghiệm 200k-400k của hãng
+            if (state.hingeCycles > 50) {
+              const c = state.hingeCycles / peak;
+              const wear = (dAngle / 180) * (0.04 + 0.55 * Math.pow(c, 1.7));
               state.hingeHealth = Math.max(0, state.hingeHealth - wear);
-              if (state.hingeHealth < 65 && state.hingeHealth > 0) {
-                if (Math.random() < 0.02) addOledLine(0.5, 0.5, true);
+              if (state.hingeHealth < 70 && state.hingeHealth > 0) {
+                if (Math.random() < 0.02 * (1 - state.hingeHealth / 70) * 8) addOledLine(0.5, 0.5, true);
               }
-              if (state.hingeHealth < 25 && Math.random() < 0.01) {
-                addInkBlob(0.5, rand(0.3, 0.7), 5, 26);
+              if (state.hingeHealth < 30) {
+                if (Math.random() < 0.02) addInkBlob(0.5, rand(0.3, 0.7), 5, 26);
               }
             }
-            if (Math.random() < 0.008) playHingeCreak();
+            if (Math.random() < 0.014) playHingeCreak();
+          }
+          // gập kín quá mạnh (tốc độ cao) → va đập bản lề
+          if (!state.hingeJammed && Math.abs(state.hingeVel) > 260 && (state.hingeAngle <= 0.5 || state.hingeAngle >= 179.5)) {
+            state.hingeHealth = Math.max(0, state.hingeHealth - 0.35);
+            state.hingeVel = 0; state.shakeOffset = { x: rand(-2, 2), y: 1.5 };
+            playHingeSnap();
+            if (state.hingeHealth < 30) state.hingeJammed = Math.random() < 0.35;
           }
           if (state.hingeHealth < 1 && Math.random() < 0.002) state.hingeJammed = true;
         }
